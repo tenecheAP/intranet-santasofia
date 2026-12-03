@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
+import sliderService from '../services/api/slider.service';
 import './SliderAdmin.css';
 
 function SliderAdmin() {
-    const { user } = useAuth();
+    const { user, isSuperuser, hasPermission } = useAuth();
     const [slides, setSlides] = useState([]);
     const [loading, setLoading] = useState(true);
     const [editingId, setEditingId] = useState(null);
@@ -24,11 +25,8 @@ function SliderAdmin() {
 
     const fetchSlides = async () => {
         try {
-            const baseUrl = process.env.REACT_APP_API_URL || '';
-            const url = `${baseUrl}/slider`;
-            const response = await fetch(url);
-            const data = await response.json();
-            setSlides(data);
+            const data = await sliderService.getAll();
+            setSlides(Array.isArray(data) ? data : []);
         } catch (error) {
             console.error('Error fetching slides:', error);
         } finally {
@@ -90,36 +88,27 @@ function SliderAdmin() {
         }
 
         try {
-            const baseUrl = process.env.REACT_APP_API_URL || '';
-            const url = editingId ? `${baseUrl}/slider/${editingId}` : `${baseUrl}/slider`;
-            const method = editingId ? 'PUT' : 'POST';
-
-            const response = await fetch(url, {
-                method: method,
-                body: data
-            });
-
-            if (response.ok) {
-                alert(editingId ? 'Anuncio actualizado' : 'Anuncio creado');
-                setEditingId(null);
-                setFormData({
-                    titulo: '',
-                    link: '',
-                    es_interno: false,
-                    contenido: '',
-                    resumen: '',
-                    orden: 0,
-                    activo: true
-                });
-                setImageFile(null);
-                fetchSlides();
+            if (editingId) {
+                await sliderService.update(editingId, data);
             } else {
-                const errorData = await response.json();
-                alert(`Error al guardar: ${errorData.error || response.statusText}\n${errorData.details || ''}`);
+                await sliderService.create(data);
             }
+            alert(editingId ? 'Anuncio actualizado' : 'Anuncio creado');
+            setEditingId(null);
+            setFormData({
+                titulo: '',
+                link: '',
+                es_interno: false,
+                contenido: '',
+                resumen: '',
+                orden: 0,
+                activo: true
+            });
+            setImageFile(null);
+            fetchSlides();
         } catch (error) {
             console.error('Error:', error);
-            alert('Error de conexión o del servidor');
+            alert(`Error al guardar: ${error.message}`);
         }
     };
 
@@ -139,11 +128,11 @@ function SliderAdmin() {
     const handleDelete = async (id) => {
         if (!window.confirm('¿Seguro que deseas eliminar este anuncio?')) return;
         try {
-            const baseUrl = process.env.REACT_APP_API_URL || '';
-            await fetch(`${baseUrl}/slider/${id}`, { method: 'DELETE' });
+            await sliderService.remove(id);
             fetchSlides();
         } catch (error) {
             console.error('Error deleting:', error);
+            alert(`Error al eliminar: ${error.message}`);
         }
     };
 
@@ -161,8 +150,8 @@ function SliderAdmin() {
         setImageFile(null);
     }
 
-    if (!user || user.role !== 'admin') {
-        return <div className="access-denied">Acceso Denegado</div>;
+    if (!user || (!isSuperuser() && !hasPermission('slider'))) {
+        return <div className="access-denied" style={{ textAlign: 'center', padding: '4rem 2rem' }}><h2>Acceso Denegado</h2><p>No tienes permisos para gestionar el slider.</p></div>;
     }
 
     return (
