@@ -1,18 +1,65 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import LoginModal from '../Auth/LoginModal';
 import { Mail, Headphones, Phone, Monitor, FileText, LifeBuoy } from 'lucide-react';
+import SearchDropdown from '../Search/SearchDropdown';
 import './Header.css';
 import logo from '../../assets/icons/logo-con-letras-fondo-blanco.png';
 import almeraLogo from '../../assets/icons/almera.png';
 import * as dbService from '../../services/api/db.service';
+import pagesService from '../../services/api/pages.service';
+
+const STATIC_PAGE_SLUGS = new Set([
+  'plataforma',
+  'historia',
+  'calidad',
+  'seguridad-paciente',
+  'gpc',
+  'protocolos',
+  'biomedica',
+  'talento-humano',
+  'juridica',
+  'financiera',
+  'mapa-procesos'
+]);
 
 function Header() {
-  const [showSearch, setShowSearch] = useState(false);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
-  const { user, logout } = useAuth();
+  const { user, logout, isSuperuser, hasPermission } = useAuth();
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const [dynamicPages, setDynamicPages] = useState([]);
+  const headerRef = useRef(null);
+
+  // Mantiene --header-height sincronizada con la altura real del header fijo.
+  // Así el contenido (padding-top del body) nunca queda oculto detrás del header,
+  // sin importar el ancho de pantalla ni cambios de contenido (p. ej. navegación dinámica).
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    const applyHeight = () => {
+      document.documentElement.style.setProperty('--header-height', `${el.offsetHeight}px`);
+    };
+    applyHeight();
+    const ro = new ResizeObserver(applyHeight);
+    ro.observe(el);
+    window.addEventListener('resize', applyHeight);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', applyHeight);
+    };
+  }, []);
+
+  useEffect(() => {
+    pagesService.getPublicPages()
+      .then(data => {
+        if (Array.isArray(data)) setDynamicPages(data);
+      })
+      .catch(() => {});
+  }, []);
+
+  const getDynamicLinks = (seccion) =>
+    dynamicPages.filter(p => p.seccion === seccion && !STATIC_PAGE_SLUGS.has((p.slug || '').toLowerCase()));
 
   const handleExportDB = async () => {
     try {
@@ -52,10 +99,12 @@ function Header() {
   };
 
   return (
-    <div className="header-wrapper">
+    <div className="header-wrapper" ref={headerRef}>
       <header className="header-top">
         <div className="header-brand">
-          <img src={logo} alt="Logo Santa Sofia" />
+          <Link to="/" className="header-logo-link" title="Inicio" aria-label="Ir al inicio">
+            <img src={logo} alt="Logo Santa Sofia" />
+          </Link>
           <div className="brand-text">
             <span>E.S.E Hospital Departamental</span>
             <h1>Universitario Santa Sofía de Caldas</h1>
@@ -134,17 +183,49 @@ function Header() {
               </button>
               {showUserMenu && (
                 <div className="user-dropdown">
-                  <Link to="/admin/slider" className="dropdown-item">Gestionar Slider</Link>
-                  <Link to="/admin/news" className="dropdown-item">Gestionar Noticias</Link>
-                  <Link to="/admin/sistemas" className="dropdown-item">Gestionar Sistemas</Link>
-                  <Link to="/admin/notificaciones" className="dropdown-item">Gestionar Notificaciones</Link>
-                <Link to="/admin/analytics" className="dropdown-item">Panel de Analíticas</Link>
-                  <hr />
-                  <button onClick={handleExportDB} className="dropdown-item">Exportar Base de Datos</button>
-                  <label className="dropdown-item" style={{ cursor: 'pointer' }}>
-                    Cargar Backup (Restaurar)
-                    <input type="file" accept=".sql" onChange={handleImportDB} style={{ display: 'none' }} />
-                  </label>
+                  {isSuperuser && isSuperuser() && (
+                    <>
+                      <Link to="/admin/usuarios" className="dropdown-item" style={{ fontWeight: 'bold', color: '#0056b3' }}>
+                        <i className="fas fa-users-cog"></i> Gestión de Usuarios y Roles
+                      </Link>
+                      <hr />
+                    </>
+                  )}
+                  {hasPermission && hasPermission('slider') && (
+                    <Link to="/admin/slider" className="dropdown-item">Gestionar Slider</Link>
+                  )}
+                  {hasPermission && hasPermission('noticias') && (
+                    <Link to="/admin/news" className="dropdown-item">Gestionar Noticias</Link>
+                  )}
+                  {hasPermission && hasPermission('sistemas') && (
+                    <Link to="/admin/sistemas" className="dropdown-item">Gestionar Sistemas</Link>
+                  )}
+                  {hasPermission && hasPermission('notificaciones') && (
+                    <Link to="/admin/notificaciones" className="dropdown-item">Gestionar Notificaciones</Link>
+                  )}
+                  {hasPermission && hasPermission('analytics') && (
+                    <Link to="/admin/analytics" className="dropdown-item">Panel de Analíticas</Link>
+                  )}
+                  {((isSuperuser && isSuperuser()) || (hasPermission && hasPermission('paginas'))) && (
+                    <Link to="/admin/paginas" className="dropdown-item">
+                      <i className="fas fa-file-alt"></i> Gestionar Páginas y Artículos
+                    </Link>
+                  )}
+                  {((isSuperuser && isSuperuser()) || (hasPermission && hasPermission('directorio'))) && (
+                    <Link to="/admin/directorio" className="dropdown-item">
+                      <i className="fas fa-phone"></i> Gestionar Directorio
+                    </Link>
+                  )}
+                  {isSuperuser && isSuperuser() && (
+                    <>
+                      <hr />
+                      <button onClick={handleExportDB} className="dropdown-item">Exportar Base de Datos</button>
+                      <label className="dropdown-item" style={{ cursor: 'pointer' }}>
+                        Cargar Backup (Restaurar)
+                        <input type="file" accept=".sql" onChange={handleImportDB} style={{ display: 'none' }} />
+                      </label>
+                    </>
+                  )}
                   <hr />
                   <button onClick={logout}>Cerrar Sesión</button>
                 </div>
@@ -174,6 +255,9 @@ function Header() {
               <li><NavLink to="/institucional/plataforma">Plataforma Estratégica</NavLink></li>
               <li><NavLink to="/institucional/historia">Historia</NavLink></li>
               <li><NavLink to="/institucional/directorio">Directorio</NavLink></li>
+              {getDynamicLinks('institucional').map(p => (
+                <li key={p.id}><NavLink to={`/pagina/${p.slug}`}>{p.titulo}</NavLink></li>
+              ))}
             </ul>
           </li>
 
@@ -183,6 +267,9 @@ function Header() {
               <li><NavLink to="/procesos/mapa">Mapa de Procesos</NavLink></li>
               <li><NavLink to="/procesos/calidad">Gestión de Calidad</NavLink></li>
               <li><NavLink to="/procesos/seguridad-paciente">Seguridad del Paciente</NavLink></li>
+              {getDynamicLinks('procesos').map(p => (
+                <li key={p.id}><NavLink to={`/pagina/${p.slug}`}>{p.titulo}</NavLink></li>
+              ))}
             </ul>
           </li>
 
@@ -192,6 +279,9 @@ function Header() {
               <li><NavLink to="/gpc">Guías de Práctica Clínica</NavLink></li>
               <li><NavLink to="/asistencial/protocolos">Protocolos</NavLink></li>
               <li><NavLink to="/asistencial/biomedica">Gestión Biomédica</NavLink></li>
+              {getDynamicLinks('asistencial').map(p => (
+                <li key={p.id}><NavLink to={`/pagina/${p.slug}`}>{p.titulo}</NavLink></li>
+              ))}
             </ul>
           </li>
 
@@ -201,8 +291,22 @@ function Header() {
               <li><NavLink to="/administrativo/talento-humano">Talento Humano</NavLink></li>
               <li><NavLink to="/administrativo/juridica">Jurídica y Contratación</NavLink></li>
               <li><NavLink to="/administrativo/financiera">Gestión Financiera</NavLink></li>
+              {getDynamicLinks('administrativo').map(p => (
+                <li key={p.id}><NavLink to={`/pagina/${p.slug}`}>{p.titulo}</NavLink></li>
+              ))}
             </ul>
           </li>
+
+          {getDynamicLinks('general').length > 0 && (
+            <li className="nav-item-dropdown">
+              <span className="nav-label">Más Secciones <i className="fas fa-chevron-down"></i></span>
+              <ul className="dropdown-menu">
+                {getDynamicLinks('general').map(p => (
+                  <li key={p.id}><NavLink to={`/pagina/${p.slug}`}>{p.titulo}</NavLink></li>
+                ))}
+              </ul>
+            </li>
+          )}
 
           <li>
             <NavLink to="/indicadores" className={({ isActive }) => isActive ? 'active' : ''}>
@@ -222,18 +326,10 @@ function Header() {
             </NavLink>
           </li>
 
-          <li>
-            <button className="nav-btn-search" onClick={() => setShowSearch(!showSearch)}>
-              <i className="fas fa-search"></i>
-            </button>
+          <li style={{ display: 'flex', alignItems: 'center', marginLeft: 'auto' }}>
+            <SearchDropdown />
           </li>
         </ul>
-        {showSearch && (
-          <div className="search-bar-dropdown">
-            <input type="text" placeholder="¿Qué estás buscando?..." autoFocus />
-            <button>Buscar</button>
-          </div>
-        )}
       </nav>
     </div>
   );

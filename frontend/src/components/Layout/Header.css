@@ -10,14 +10,22 @@
   width: 100%;
 }
 
-/* Añadido: padding-top en body para que el contenido empiece debajo del header */
-body {
-  padding-top: 100px;
+/* Altura real del header (dos filas: logo + navbar). Se recalcula con JS
+   (ResizeObserver en Header.js) para que el contenido nunca quede oculto
+   detrás del header fijo. El valor aquí es solo el fallback inicial. */
+:root {
+  --header-height: 170px;
 }
 
-/* Quitamos margin-top del wrapper principal */
+/* El header es position: fixed (fuera del flujo), así que empujamos TODO el
+   contenido hacia abajo exactamente la altura del header. */
+body {
+  padding-top: var(--header-height);
+}
+
+/* El wrapper principal ya no necesita margin-top: lo maneja el padding del body. */
 .main-content-wrapper {
-  /* margin-top: 100px; */ /* eliminado - ya no necesario */
+  /* margin-top: 0; */
 }
 
 /* --- Top Header (Logo & Brand) --- */
@@ -33,6 +41,20 @@ body {
   display: flex;
   align-items: center;
   gap: 1rem;
+}
+
+/* Logo clickable: vuelve al inicio; tooltip nativo "Inicio" al pasar el mouse */
+.header-logo-link {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.header-logo-link:hover {
+  opacity: 0.85;
+  transform: scale(1.03);
 }
 
 .header-brand img {
