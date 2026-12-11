@@ -1,12 +1,8 @@
 import React from 'react';
+import DynamicPage from './DynamicPage';
 
 function GPC() {
-  return (
-    <div>
-      <h1>Guías de Práctica Clínica</h1>
-      <p>Contenido en construcción.</p>
-    </div>
-  );
+    return <DynamicPage defaultSlug="gpc" fallbackTitle="Guías de Práctica Clínica" />;
 }
 
 export default GPC;
