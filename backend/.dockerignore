@@ -1,0 +1,33 @@
+# Dependencias locales y binarios
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# Archivos de configuración con secretos
+.env
+.env.*
+*.env
+
+# Archivos de control de versiones y repositorio
+.git/
+.gitignore
+
+# Backups y volcados de base de datos (NO incluir los volcados),
+# pero CONSERVAR el esquema y la semilla que initDb ejecuta al arrancar.
+*.sql
+!src/db/schema.sql
+!src/db/seeds.sql
+*.dump
+*.backup
+backups/
+
+# Logs y temporales
+*.log
+logs/
+temp/
+uploads/temp/
+
+# Documentación interna
+docs/
+*.md
+

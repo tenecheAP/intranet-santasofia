@@ -1,0 +1,23 @@
+# Dependencias locales y build local
+node_modules/
+build/
+npm-debug.log
+yarn-error.log
+
+# Archivos de entorno y secretos
+.env
+.env.*
+*.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Control de versiones
+.git/
+.gitignore
+
+# Documentación interna
+docs/
+*.md
+
