@@ -1,6 +1,8 @@
 // AnalyticsAdmin.jsx
-// Admin dashboard for viewing analytics data.
-// Utiliza los servicios de analytics.service.js y respeta la paleta de colores existente.
+// Panel de administración de analíticas de visitas.
+// NOTA: los nombres de campo coinciden con lo que devuelve el backend
+// (analytics.controller.js): pagina/visitas/fecha/tipo_dispositivo/navegador/total
+// y el filtro de fechas usa desde/hasta (no start/end).
 
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
@@ -10,13 +12,22 @@ import {
   getVisitsByDate,
   getDeviceStats,
   getBrowserStats,
-  getMonthlySummary,
 } from '../services/api/analytics.service';
 import './AnalyticsAdmin.css';
+
+const n = (v) => Number(v || 0).toLocaleString('es-CO');
+
+const fmtFecha = (fecha) => {
+  if (!fecha) return '';
+  const d = new Date(fecha);
+  if (isNaN(d)) return String(fecha);
+  return d.toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' });
+};
 
 const AnalyticsAdmin = () => {
   const { user, isSuperuser, hasPermission } = useAuth();
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
   const [overview, setOverview] = useState(null);
   const [topPages, setTopPages] = useState([]);
   const [visitsByDate, setVisitsByDate] = useState([]);
@@ -26,10 +37,12 @@ const AnalyticsAdmin = () => {
 
   const fetchData = async () => {
     setLoading(true);
+    setError(null);
     try {
+      // El backend filtra por desde/hasta
       const params = {};
-      if (dateRange.start) params.start = dateRange.start;
-      if (dateRange.end) params.end = dateRange.end;
+      if (dateRange.start) params.desde = dateRange.start;
+      if (dateRange.end) params.hasta = dateRange.end;
 
       const [ov, tp, vb, ds, bs] = await Promise.all([
         getOverview(params),
@@ -39,21 +52,22 @@ const AnalyticsAdmin = () => {
         getBrowserStats(params),
       ]);
 
-      setOverview(ov.data);
-      setTopPages(tp.data);
-      setVisitsByDate(vb.data);
-      setDeviceStats(ds.data);
-      setBrowserStats(bs.data);
-    } catch (error) {
-      console.error('Error fetching analytics data', error);
+      setOverview(ov.data || null);
+      setTopPages(Array.isArray(tp.data) ? tp.data : []);
+      setVisitsByDate(Array.isArray(vb.data) ? vb.data : []);
+      setDeviceStats(Array.isArray(ds.data) ? ds.data : []);
+      setBrowserStats(Array.isArray(bs.data) ? bs.data : []);
+    } catch (err) {
+      console.error('Error fetching analytics data', err);
+      setError(err.message || 'No se pudieron cargar las analíticas.');
     } finally {
       setLoading(false);
     }
   };
 
-  // Fetch on component mount (default without date filters)
   useEffect(() => {
     fetchData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleDateChange = (e) => {
@@ -61,17 +75,21 @@ const AnalyticsAdmin = () => {
     setDateRange((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleApplyFilters = () => {
-    fetchData();
-  };
+  const handleApplyFilters = () => fetchData();
 
   if (!user || (!isSuperuser() && !hasPermission('analytics'))) {
-    return <div className="analytics-admin" style={{ textAlign: 'center', padding: '4rem 2rem' }}><h2>Acceso Denegado</h2><p>No tienes permisos para ver el panel de analíticas.</p></div>;
+    return (
+      <div className="analytics-admin" style={{ textAlign: 'center', padding: '4rem 2rem' }}>
+        <h2>Acceso Denegado</h2>
+        <p>No tienes permisos para ver el panel de analíticas.</p>
+      </div>
+    );
   }
 
   return (
     <div className="analytics-admin">
       <h1 className="page-title">Panel de Analíticas</h1>
+
       <div className="filters">
         <label>
           Desde:{' '}
@@ -86,27 +104,41 @@ const AnalyticsAdmin = () => {
         </button>
       </div>
 
+      {error && (
+        <div style={{ margin: '1rem 0', padding: '0.8rem 1rem', background: '#fdecea', color: '#b71c1c', borderRadius: 6 }}>
+          {error}
+        </div>
+      )}
+
       {overview && (
         <section className="section overview">
           <h2>Resumen General</h2>
           <div className="cards">
             <div className="card">
               <div className="card-title">Visitas Totales</div>
-              <div className="card-value">{overview.totalVisits?.toLocaleString() || 0}</div>
+              <div className="card-value">{n(overview.total_visitas)}</div>
             </div>
             <div className="card">
-              <div className="card-title">Usuarios Activos</div>
-              <div className="card-value">{overview.activeUsers?.toLocaleString() || 0}</div>
+              <div className="card-title">Visitantes Únicos</div>
+              <div className="card-value">{n(overview.visitantes_unicos)}</div>
             </div>
             <div className="card">
               <div className="card-title">Páginas Únicas</div>
-              <div className="card-value">{overview.uniquePages?.toLocaleString() || 0}</div>
+              <div className="card-value">{n(overview.paginas_distintas)}</div>
+            </div>
+            <div className="card">
+              <div className="card-title">Visitas Hoy</div>
+              <div className="card-value">{n(overview.visitas_hoy)}</div>
+            </div>
+            <div className="card">
+              <div className="card-title">Tiempo Promedio</div>
+              <div className="card-value">{n(overview.tiempo_promedio_segundos)} s</div>
             </div>
           </div>
         </section>
       )}
 
-      {/* Top Pages Table */}
+      {/* Páginas más visitadas */}
       <section className="section top-pages">
         <h2>Páginas Más Visitadas</h2>
         <table className="data-table">
@@ -115,53 +147,76 @@ const AnalyticsAdmin = () => {
               <th>#</th>
               <th>URL</th>
               <th>Visitas</th>
+              <th>Visitantes</th>
             </tr>
           </thead>
           <tbody>
-            {topPages.map((page, idx) => (
-              <tr key={page.url}>
-                <td>{idx + 1}</td>
-                <td>{page.url}</td>
-                <td>{page.visits?.toLocaleString()}</td>
+            {topPages.length === 0 ? (
+              <tr>
+                <td colSpan={4} style={{ textAlign: 'center', color: '#888' }}>
+                  {loading ? 'Cargando...' : 'Sin datos para el rango seleccionado'}
+                </td>
               </tr>
-            ))}
+            ) : (
+              topPages.map((page, idx) => (
+                <tr key={`${page.pagina}-${idx}`}>
+                  <td>{idx + 1}</td>
+                  <td title={page.titulo_pagina || ''}>{page.pagina}</td>
+                  <td>{n(page.visitas)}</td>
+                  <td>{n(page.visitantes_unicos)}</td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </section>
 
-      {/* Visits By Date (simple list) */}
+      {/* Visitas por día */}
       <section className="section visits-by-date">
         <h2>Visitas por Día</h2>
         <ul className="visits-list">
-          {visitsByDate.map((item) => (
-            <li key={item.date}>
-              <strong>{item.date}:</strong> {item.visits?.toLocaleString()}
-            </li>
-          ))}
+          {visitsByDate.length === 0 ? (
+            <li style={{ color: '#888' }}>{loading ? 'Cargando...' : 'Sin datos'}</li>
+          ) : (
+            visitsByDate.map((item, i) => (
+              <li key={`${item.fecha}-${i}`}>
+                <strong>{fmtFecha(item.fecha)}:</strong> {n(item.visitas)} visitas
+                {item.visitantes != null ? ` · ${n(item.visitantes)} visitantes` : ''}
+              </li>
+            ))
+          )}
         </ul>
       </section>
 
-      {/* Device Stats */}
+      {/* Dispositivos */}
       <section className="section device-stats">
         <h2>Dispositivos</h2>
         <ul className="stats-list">
-          {deviceStats.map((d) => (
-            <li key={d.device}>
-              {d.device}: {d.visits?.toLocaleString()}
-            </li>
-          ))}
+          {deviceStats.length === 0 ? (
+            <li style={{ color: '#888' }}>{loading ? 'Cargando...' : 'Sin datos'}</li>
+          ) : (
+            deviceStats.map((d, i) => (
+              <li key={`${d.tipo_dispositivo}-${i}`}>
+                {d.tipo_dispositivo || 'Desconocido'}: {n(d.total)}
+              </li>
+            ))
+          )}
         </ul>
       </section>
 
-      {/* Browser Stats */}
+      {/* Navegadores */}
       <section className="section browser-stats">
         <h2>Navegadores</h2>
         <ul className="stats-list">
-          {browserStats.map((b) => (
-            <li key={b.browser}>
-              {b.browser}: {b.visits?.toLocaleString()}
-            </li>
-          ))}
+          {browserStats.length === 0 ? (
+            <li style={{ color: '#888' }}>{loading ? 'Cargando...' : 'Sin datos'}</li>
+          ) : (
+            browserStats.map((b, i) => (
+              <li key={`${b.navegador}-${i}`}>
+                {b.navegador || 'Desconocido'}: {n(b.total)}
+              </li>
+            ))
+          )}
         </ul>
       </section>
     </div>
