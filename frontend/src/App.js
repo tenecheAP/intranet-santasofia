@@ -33,12 +33,19 @@ import NewsDetail from './pages/NewsDetail';
 import IndicatorsPage from './pages/IndicatorsPage';
 import SistemasAdmin from './pages/SistemasAdmin';
 import NotificationsAdmin from './pages/NotificationsAdmin';
+import UsersAdmin from './pages/UsersAdmin';
+import PagesAdmin from './pages/PagesAdmin';
+import DirectorioAdmin from './pages/DirectorioAdmin';
+import DynamicPage from './pages/DynamicPage';
+import SearchResults from './pages/SearchResults';
+import ForceChangePasswordModal from './components/Auth/ForceChangePasswordModal';
 import './App.css';
 
 function App() {
   return (
     <NotificationProvider>
       <AuthProvider>
+        <ForceChangePasswordModal />
         <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
           <div className="app-container">
             <ToastContainer />
@@ -80,10 +87,15 @@ function App() {
                 <Route path="/admin/news" element={<NewsAdmin />} />
                 <Route path="/admin/sistemas" element={<SistemasAdmin />} />
                 <Route path="/admin/notificaciones" element={<NotificationsAdmin />} />
+                <Route path="/admin/usuarios" element={<UsersAdmin />} />
                 <Route path="/admin/analytics" element={<AnalyticsAdmin />} />
+                <Route path="/admin/paginas" element={<PagesAdmin />} />
+                <Route path="/admin/directorio" element={<DirectorioAdmin />} />
+                <Route path="/pagina/:slug" element={<DynamicPage />} />
                 <Route path="/anuncio/:id" element={<AnuncioPage />} />
                 <Route path="/noticias" element={<NewsPage />} />
                 <Route path="/noticias/:id" element={<NewsDetail />} />
+                <Route path="/buscar" element={<SearchResults />} />
 
               </Routes>
             </main>

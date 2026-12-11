@@ -13,6 +13,8 @@ const uploadDirs = [
     path.join(__dirname, '../uploads'),
     path.join(__dirname, '../uploads/documents'),
     path.join(__dirname, '../uploads/sliders'),
+    path.join(__dirname, '../uploads/pages'),
+    path.join(__dirname, '../uploads/mapa'),
     path.join(__dirname, '../uploads/temp')
 ];
 uploadDirs.forEach(dir => {
