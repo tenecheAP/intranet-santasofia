@@ -74,7 +74,7 @@ const getTipoIcon = (tipo) => {
 };
 
 const NotificationsAdmin = () => {
-    const { user } = useAuth();
+    const { user, isSuperuser, hasPermission } = useAuth();
     const formRef = useRef(null);
 
     const [notifications, setNotifications] = useState([]);
@@ -112,7 +112,7 @@ const NotificationsAdmin = () => {
             setNotifications(data || []);
         } catch (error) {
             console.error('Error cargando notificaciones:', error);
-            alert('No se pudieron cargar las notificaciones desde el servidor.');
+            // No alertamos en fetch inicial para no bloquear al usuario si es primer inicio
         } finally {
             setLoading(false);
         }
@@ -158,7 +158,8 @@ const NotificationsAdmin = () => {
             await fetchNotifications();
         } catch (error) {
             console.error('Error al guardar notificación:', error);
-            alert('Ocurrió un error al guardar la notificación. Verifica la conexión con el servidor.');
+            const msg = error.message || 'Error de conexión';
+            alert(`Ocurrió un error al guardar la notificación: ${msg}`);
         } finally {
             setSubmitting(false);
         }
@@ -211,7 +212,7 @@ const NotificationsAdmin = () => {
         setEditingId(null);
     };
 
-    if (!user || user.role !== 'admin') {
+    if (!user || (!isSuperuser() && !hasPermission('notificaciones'))) {
         return (
             <div className="notif-admin-container" style={{ textAlign: 'center', padding: '4rem 2rem' }}>
                 <AlertCircle size={48} color="#dc3545" style={{ marginBottom: '1rem' }} />

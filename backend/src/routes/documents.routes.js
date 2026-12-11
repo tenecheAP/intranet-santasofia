@@ -25,9 +25,24 @@ const storage = multer.diskStorage({
 
 const upload = multer({ storage: storage });
 
+const { verifyToken, requirePermission } = require('../middleware/auth.middleware');
+
+const checkDocumentCategoryPermission = (req, res, next) => {
+    if (req.user.rol === 'superuser') return next();
+    const allowed = req.user.permisos?.categorias_documentos || [];
+    if (allowed.includes('*')) return next();
+    const reqCat = req.body.categoria;
+    if (reqCat && !allowed.includes(reqCat)) {
+        return res.status(403).json({
+            error: `No tienes permiso para cargar o modificar documentos en la categoría: ${reqCat}`
+        });
+    }
+    next();
+};
+
 router.get('/', documentsController.getAll);
-router.post('/', upload.single('archivo'), documentsController.create);
-router.put('/:id', upload.single('archivo'), documentsController.update);
-router.delete('/:id', documentsController.remove);
+router.post('/', verifyToken, requirePermission('documental'), upload.single('archivo'), checkDocumentCategoryPermission, documentsController.create);
+router.put('/:id', verifyToken, requirePermission('documental'), upload.single('archivo'), checkDocumentCategoryPermission, documentsController.update);
+router.delete('/:id', verifyToken, requirePermission('documental'), documentsController.remove);
 
 module.exports = router;

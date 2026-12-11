@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { categoriasData } from '../data/categoriasData';
 import * as documentsService from '../services/api/documents.service';
+import * as categoriesService from '../services/api/categories.service';
 import './Documental.css';
 
 function Documental() {
-    const { user } = useAuth();
+    const { user, isSuperuser, hasPermission, canManageCategory } = useAuth();
     const [searchTerm, setSearchTerm] = useState('');
     const [activeCategory, setActiveCategory] = useState('Todas');
     const [documents, setDocuments] = useState([]);
@@ -13,7 +13,13 @@ function Documental() {
     const [error, setError] = useState(null);
     const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
     const [editingDoc, setEditingDoc] = useState(null);
-    const [categories] = useState(categoriasData);
+    const [categories, setCategories] = useState([]);
+
+    // Category Modal State
+    const [isCatModalOpen, setIsCatModalOpen] = useState(false);
+    const [editingCat, setEditingCat] = useState(null);
+    const [catNameInput, setCatNameInput] = useState('');
+    const [catSubmitting, setCatSubmitting] = useState(false);
 
     // New Document State
     const [newDoc, setNewDoc] = useState({
@@ -26,39 +32,101 @@ function Documental() {
     const [selectedFile, setSelectedFile] = useState(null);
 
     useEffect(() => {
-        loadDocuments();
+        loadInitialData();
     }, []);
 
-
-
-    const loadDocuments = async () => {
+    const loadInitialData = async () => {
         try {
             setLoading(true);
-            const data = await documentsService.getDocuments();
-            setDocuments(data);
+            const [docsData, catsData] = await Promise.all([
+                documentsService.getDocuments(),
+                categoriesService.getCategories()
+            ]);
+            setDocuments(docsData);
+            setCategories(catsData);
+            if (catsData.length > 0) {
+                setNewDoc(prev => ({
+                    ...prev,
+                    categoria: catsData.some(c => c.nombre === prev.categoria) ? prev.categoria : catsData[0].nombre
+                }));
+            }
             setError(null);
         } catch (err) {
-            console.error('Error loading documents:', err);
+            console.error('Error loading documents/categories:', err);
             setError('Error al cargar los documentos');
         } finally {
             setLoading(false);
         }
     };
 
-    // Helper to map categories to folder paths
-    const getFolderByCategory = (category) => {
-        const normalized = category.toLowerCase()
-            .normalize("NFD").replace(/[\u0300-\u036f]/g, "") // Remove accents
-            .replace(/ /g, "-"); // Replace spaces with dashes
+    const loadDocuments = async () => {
+        try {
+            const data = await documentsService.getDocuments();
+            setDocuments(data);
+        } catch (err) {
+            console.error('Error loading documents:', err);
+        }
+    };
 
-        const map = {
-            'gestion-de-calidad': 'calidad',
-            'talento-humano': 'talento-humano',
-            'juridica': 'juridica',
-            'contratacion': 'contratacion'
-        };
+    const loadCategories = async () => {
+        try {
+            const data = await categoriesService.getCategories();
+            setCategories(data);
+        } catch (err) {
+            console.error('Error loading categories:', err);
+        }
+    };
 
-        return map[normalized] || normalized;
+    const openCreateCategory = () => {
+        setEditingCat(null);
+        setCatNameInput('');
+        setIsCatModalOpen(true);
+    };
+
+    const openEditCategory = (cat) => {
+        setEditingCat(cat);
+        setCatNameInput(cat.nombre);
+        setIsCatModalOpen(true);
+    };
+
+    const handleSaveCategory = async (e) => {
+        e.preventDefault();
+        const trimmed = catNameInput.trim();
+        if (!trimmed) return;
+        setCatSubmitting(true);
+        try {
+            if (editingCat) {
+                await categoriesService.updateCategory(editingCat.id, trimmed);
+                if (activeCategory === editingCat.nombre) {
+                    setActiveCategory(trimmed);
+                }
+            } else {
+                await categoriesService.createCategory(trimmed);
+            }
+            await Promise.all([loadCategories(), loadDocuments()]);
+            setIsCatModalOpen(false);
+            setEditingCat(null);
+            setCatNameInput('');
+        } catch (err) {
+            alert(err?.response?.data?.error || 'Error al guardar la categoría');
+        } finally {
+            setCatSubmitting(false);
+        }
+    };
+
+    const handleDeleteCategory = async (cat) => {
+        if (!window.confirm(`¿Eliminar la categoría "${cat.nombre}"? Solo se puede eliminar si no tiene documentos asociados.`)) {
+            return;
+        }
+        try {
+            await categoriesService.deleteCategory(cat.id);
+            if (activeCategory === cat.nombre) {
+                setActiveCategory('Todas');
+            }
+            await loadCategories();
+        } catch (err) {
+            alert(err?.response?.data?.error || 'Error al eliminar la categoría');
+        }
     };
 
     const handleFileSelect = (e) => {
@@ -136,18 +204,18 @@ function Documental() {
         setEditingDoc(null);
         setNewDoc({
             titulo: '',
-            categoria: 'Gestión de Calidad',
+            categoria: availableCategoryNames[0] || 'Gestión de Calidad',
             tipo: 'PDF',
             fecha: new Date().toISOString().split('T')[0],
             url: ''
         });
     };
 
-
-
-    // Get unique category names for sidebar and select
-    const categoryNames = ['Todas', ...categories.map(c => c.nombre)];
-    const availableCategoryNames = categories.map(c => c.nombre);
+    // Get unique category names for select
+    const allCategoryNames = categories.map(c => c.nombre);
+    const availableCategoryNames = (isSuperuser && isSuperuser())
+        ? allCategoryNames
+        : allCategoryNames.filter(c => canManageCategory && canManageCategory(c));
 
     const getFilteredDocuments = () => {
         let filteredDocs = documents;
@@ -195,7 +263,7 @@ function Documental() {
                 <h1>Gestión Documental</h1>
                 <p>Consulta y descarga los documentos institucionales.</p>
 
-                {user && user.role === 'admin' && (
+                {user && (isSuperuser() || hasPermission('documental')) && (
                     <button className="add-doc-btn" onClick={() => setIsUploadModalOpen(true)}>
                         <i className="fas fa-plus-circle"></i> Agregar Documento
                     </button>
@@ -312,10 +380,56 @@ function Documental() {
                 </div>
             )}
 
+            {/* Category Modal */}
+            {isCatModalOpen && (
+                <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setIsCatModalOpen(false); }}>
+                    <div className="upload-modal" style={{ maxWidth: '420px' }}>
+                        <button className="close-btn" onClick={() => setIsCatModalOpen(false)}>&times;</button>
+                        <h2>{editingCat ? 'Renombrar Categoría' : 'Nueva Categoría'}</h2>
+                        <p style={{ textAlign: 'center', color: '#666', marginBottom: '1.25rem', fontSize: '0.9rem' }}>
+                            {editingCat
+                                ? 'Al renombrar, los documentos asociados se actualizarán automáticamente.'
+                                : 'Crea una nueva sección para organizar los documentos.'}
+                        </p>
+                        <form onSubmit={handleSaveCategory}>
+                            <div className="form-group">
+                                <label>Nombre de la Categoría *</label>
+                                <input
+                                    type="text"
+                                    required
+                                    autoFocus
+                                    value={catNameInput}
+                                    onChange={(e) => setCatNameInput(e.target.value)}
+                                    placeholder="Ej: Seguridad del Paciente"
+                                />
+                            </div>
+                            <div className="form-actions">
+                                <button type="button" className="cancel-btn" onClick={() => setIsCatModalOpen(false)}>
+                                    Cancelar
+                                </button>
+                                <button type="submit" className="submit-btn" disabled={catSubmitting}>
+                                    {catSubmitting ? 'Guardando...' : (editingCat ? 'Actualizar' : 'Crear Categoría')}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+
             <div className="documental-content">
                 <aside className="doc-categories">
-                    <div className="side-header">
-                        <h3>Secciones</h3>
+                    <div className="side-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', borderBottom: '2px solid var(--color-border)', paddingBottom: '0.5rem' }}>
+                        <h3 style={{ margin: 0, borderBottom: 'none', paddingBottom: 0 }}>Secciones</h3>
+                        {user && (isSuperuser() || hasPermission('documental')) && (
+                            <button
+                                type="button"
+                                className="add-cat-btn"
+                                onClick={openCreateCategory}
+                                title="Agregar categoría"
+                            >
+                                <i className="fas fa-plus"></i>
+                            </button>
+                        )}
                     </div>
                     <ul>
                         <li>
@@ -334,6 +448,30 @@ function Documental() {
                                 >
                                     {cat.nombre}
                                 </button>
+                                {user && (isSuperuser() || hasPermission('documental')) && (
+                                    <div className="cat-actions">
+                                        <button
+                                            type="button"
+                                            title="Renombrar"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                openEditCategory(cat);
+                                            }}
+                                        >
+                                            <i className="fas fa-edit"></i>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            title="Eliminar"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                handleDeleteCategory(cat);
+                                            }}
+                                        >
+                                            <i className="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                )}
                             </li>
                         ))}
                     </ul>
@@ -354,7 +492,7 @@ function Documental() {
                                 style={{ cursor: 'pointer' }}
                                 title="Clic para visualizar"
                             >
-                                {user && user.role === 'admin' && (
+                                {user && (isSuperuser() || canManageCategory(doc.categoria)) && (
                                     <div className="doc-card-actions">
                                         <button
                                             className="doc-edit-btn"

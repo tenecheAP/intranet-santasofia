@@ -24,10 +24,12 @@ const storage = multer.diskStorage({
 
 const upload = multer({ storage: storage });
 
+const { verifyToken, requirePermission } = require('../middleware/auth.middleware');
+
 router.get('/', newsController.getAllNews);
 router.get('/:id', newsController.getNewsById);
-router.post('/', upload.single('imagen'), newsController.createNews);
-router.put('/:id', upload.single('imagen'), newsController.updateNews);
-router.delete('/:id', newsController.deleteNews);
+router.post('/', verifyToken, requirePermission('noticias'), upload.single('imagen'), newsController.createNews);
+router.put('/:id', verifyToken, requirePermission('noticias'), upload.single('imagen'), newsController.updateNews);
+router.delete('/:id', verifyToken, requirePermission('noticias'), newsController.deleteNews);
 
 module.exports = router;

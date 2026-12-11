@@ -3,6 +3,7 @@
 // Utiliza los servicios de analytics.service.js y respeta la paleta de colores existente.
 
 import React, { useState, useEffect } from 'react';
+import { useAuth } from '../context/AuthContext';
 import {
   getOverview,
   getTopPages,
@@ -14,6 +15,7 @@ import {
 import './AnalyticsAdmin.css';
 
 const AnalyticsAdmin = () => {
+  const { user, isSuperuser, hasPermission } = useAuth();
   const [loading, setLoading] = useState(false);
   const [overview, setOverview] = useState(null);
   const [topPages, setTopPages] = useState([]);
@@ -62,6 +64,10 @@ const AnalyticsAdmin = () => {
   const handleApplyFilters = () => {
     fetchData();
   };
+
+  if (!user || (!isSuperuser() && !hasPermission('analytics'))) {
+    return <div className="analytics-admin" style={{ textAlign: 'center', padding: '4rem 2rem' }}><h2>Acceso Denegado</h2><p>No tienes permisos para ver el panel de analíticas.</p></div>;
+  }
 
   return (
     <div className="analytics-admin">

@@ -5,7 +5,7 @@ import './SliderAdmin.css';
 import './NewsAdmin.css';
 
 const NewsAdmin = () => {
-    const { user } = useAuth();
+    const { user, isSuperuser, hasPermission } = useAuth();
     const [news, setNews] = useState([]);
     const [loading, setLoading] = useState(true);
     const [formData, setFormData] = useState({
@@ -142,9 +142,8 @@ const NewsAdmin = () => {
         setImageFile(null);
     };
 
-    if (!user || user.role !== 'admin') {
-        // return <div className="access-denied">Acceso Denegado</div>; 
-        // For development/testing we might bypass, but let's keep it safe.
+    if (!user || (!isSuperuser() && !hasPermission('noticias'))) {
+        return <div className="access-denied" style={{ textAlign: 'center', padding: '4rem 2rem' }}><h2>Acceso Denegado</h2><p>No tienes permisos para gestionar noticias.</p></div>;
     }
 
     return (

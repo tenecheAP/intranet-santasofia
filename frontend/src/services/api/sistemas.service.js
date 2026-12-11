@@ -40,9 +40,11 @@ const deleteSistema = async (id) => {
     }
 };
 
-export default {
+const sistemasService = {
     getSistemas,
     createSistema,
     updateSistema,
     deleteSistema
 };
+
+export default sistemasService;

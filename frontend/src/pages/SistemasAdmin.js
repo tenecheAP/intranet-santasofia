@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import './SliderAdmin.css'; // Reusing common admin styles
 
 const SistemasAdmin = () => {
-    const { user } = useAuth();
+    const { user, isSuperuser, hasPermission } = useAuth();
     const [sistemas, setSistemas] = useState([]);
     const [loading, setLoading] = useState(true);
     const [formData, setFormData] = useState({
@@ -94,8 +94,8 @@ const SistemasAdmin = () => {
         setEditingId(null);
     };
 
-    if (!user || user.role !== 'admin') {
-        return <div className="access-denied">Acceso Denegado</div>;
+    if (!user || (!isSuperuser() && !hasPermission('sistemas'))) {
+        return <div className="access-denied" style={{ textAlign: 'center', padding: '4rem 2rem' }}><h2>Acceso Denegado</h2><p>No tienes permisos para gestionar sistemas y aplicativos.</p></div>;
     }
 
     return (
