@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import sliderService from '../services/api/slider.service';
 import './SliderAdmin.css';
+import API_URL from '../config';
 
 function SliderAdmin() {
     const { user, isSuperuser, hasPermission } = useAuth();
@@ -241,7 +242,7 @@ function SliderAdmin() {
                             <tr key={slide.id}>
                                 <td>
                                     <img
-                                        src={slide.imagen_url ? (slide.imagen_url.startsWith('http') ? slide.imagen_url : `${process.env.REACT_APP_API_URL || ''}${slide.imagen_url}`) : ''}
+                                        src={slide.imagen_url ? (slide.imagen_url.startsWith('http') ? slide.imagen_url : `${API_URL}${slide.imagen_url}`) : ''}
                                         alt="thumb"
                                         className="table-thumb"
                                     />

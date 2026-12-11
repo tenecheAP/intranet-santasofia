@@ -4,6 +4,7 @@ import NewsSidebar from '../components/Home/NewsSidebar';
 import { slidersData } from '../data/slidersData';
 import './AnuncioPage.css';
 import './Home.css'; // Reuse Home grid styles
+import API_URL from '../config';
 
 function AnuncioPage() {
     const { id } = useParams();
@@ -43,7 +44,7 @@ function AnuncioPage() {
                             <img
                                 src={anuncio.imagen_url.startsWith('http') || anuncio.imagen_url.startsWith('/') 
                                     ? anuncio.imagen_url 
-                                    : `${process.env.REACT_APP_API_URL || ''}${anuncio.imagen_url}`}
+                                    : `${API_URL}${anuncio.imagen_url}`}
                                 alt={anuncio.titulo}
                                 className="anuncio-featured-image"
                             />

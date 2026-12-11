@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom';
 import { slidersData } from '../../data/slidersData';
 import './NewsCarousel.css';
+import API_URL from '../../config';
 
 const AUTOPLAY_MS = 6000;   // tiempo que cada slide permanece visible
 const SWIPE_THRESHOLD = 45; // px mínimos para considerar un swipe
@@ -22,7 +23,7 @@ function NewsCarousel() {
     // --- Carga de slides desde el backend editable (/slider), con fallback a datos estáticos ---
     useEffect(() => {
         let mounted = true;
-        const base = process.env.REACT_APP_API_URL || '';
+        const base = API_URL;
 
         const applySlides = (list) => {
             if (!mounted) return;
@@ -188,7 +189,7 @@ function NewsCarousel() {
                     const clickable = slide.es_interno || (slide.link && slide.link !== '#');
                     const imgSrc = slide.imagen_url && (slide.imagen_url.startsWith('http') || slide.imagen_url.startsWith('/'))
                         ? slide.imagen_url
-                        : `${process.env.REACT_APP_API_URL || ''}${slide.imagen_url}`;
+                        : `${API_URL}${slide.imagen_url}`;
                     return (
                         <div
                             className={`carousel-item${clickable ? ' clickable' : ''}`}

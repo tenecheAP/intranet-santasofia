@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import newsService from '../services/api/news.service';
 import './NewsDetail.css';
+import API_URL from '../config';
 
 const NewsDetail = () => {
     const { id } = useParams();
@@ -77,7 +78,7 @@ const NewsDetail = () => {
                         {newsItem.imagen_url && (
                             <div className="article-image">
                                 <img
-                                    src={newsItem.imagen_url.startsWith('http') ? newsItem.imagen_url : `${process.env.REACT_APP_API_URL || ''}${newsItem.imagen_url}`}
+                                    src={newsItem.imagen_url.startsWith('http') ? newsItem.imagen_url : `${API_URL}${newsItem.imagen_url}`}
                                     alt={newsItem.titulo}
                                 />
                             </div>
@@ -99,7 +100,7 @@ const NewsDetail = () => {
                                 <Link to={`/noticias/${item.id}`} key={item.id} className="sidebar-item">
                                     {item.imagen_url && (
                                         <img
-                                            src={item.imagen_url.startsWith('http') ? item.imagen_url : `${process.env.REACT_APP_API_URL || ''}${item.imagen_url}`}
+                                            src={item.imagen_url.startsWith('http') ? item.imagen_url : `${API_URL}${item.imagen_url}`}
                                             alt={item.titulo}
                                             className="sidebar-thumb"
                                         />

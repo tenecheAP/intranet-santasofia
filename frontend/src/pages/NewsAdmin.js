@@ -3,6 +3,7 @@ import newsService from '../services/api/news.service';
 import { useAuth } from '../context/AuthContext';
 import './SliderAdmin.css';
 import './NewsAdmin.css';
+import API_URL from '../config';
 
 const NewsAdmin = () => {
     const { user, isSuperuser, hasPermission } = useAuth();
@@ -250,7 +251,7 @@ const NewsAdmin = () => {
                                 <td>
                                     {item.imagen_url && (
                                         <img
-                                            src={item.imagen_url.startsWith('http') ? item.imagen_url : `${process.env.REACT_APP_API_URL || ''}${item.imagen_url}`}
+                                            src={item.imagen_url.startsWith('http') ? item.imagen_url : `${API_URL}${item.imagen_url}`}
                                             alt="mini"
                                             className="table-thumb"
                                         />

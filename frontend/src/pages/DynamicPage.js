@@ -15,8 +15,7 @@ import {
     ArrowLeft 
 } from 'lucide-react';
 import './DynamicPage.css';
-
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:3001';
+import API_URL from '../config';
 
 const resolveMediaUrl = (url) => {
     if (!url) return '';

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import newsService from '../services/api/news.service';
 import './NewsPage.css';
+import API_URL from '../config';
 
 const NewsPage = () => {
     const [news, setNews] = useState([]);
@@ -61,7 +62,7 @@ const NewsPage = () => {
                     >
                         <div className="news-image">
                             <img
-                                src={item.imagen_url ? (item.imagen_url.startsWith('http') ? item.imagen_url : `${process.env.REACT_APP_API_URL || ''}${item.imagen_url}`) : 'https://via.placeholder.com/600x400?text=Noticias+Institucionales'}
+                                src={item.imagen_url ? (item.imagen_url.startsWith('http') ? item.imagen_url : `${API_URL}${item.imagen_url}`) : 'https://via.placeholder.com/600x400?text=Noticias+Institucionales'}
                                 alt={item.titulo}
                                 onError={(e) => {
                                     e.target.onerror = null;

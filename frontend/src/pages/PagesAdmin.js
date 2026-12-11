@@ -8,6 +8,7 @@ import {
     Star, LayoutDashboard, RefreshCw
 } from 'lucide-react';
 import './PagesAdmin.css';
+import API_URL from '../config';
 
 /* ============================================================
    Constantes
@@ -20,8 +21,6 @@ const SECCIONES = [
     { id: 'administrativo', label: 'Administrativo' },
     { id: 'general', label: 'General' },
 ];
-
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:3001';
 
 /* ============================================================
    Slugify helper

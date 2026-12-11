@@ -3,8 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import mapaService from '../services/api/mapa.service';
 import { Settings, Image as ImageIcon, FileText, Upload, X, CheckCircle, AlertTriangle, Loader } from 'lucide-react';
 import './MapaProcesos.css';
-
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:3001';
+import API_URL from '../config';
 
 function resolveAssetUrl(pathOrUrl) {
     if (!pathOrUrl) return '';

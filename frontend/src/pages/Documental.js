@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import * as documentsService from '../services/api/documents.service';
 import * as categoriesService from '../services/api/categories.service';
 import './Documental.css';
+import API_URL from '../config';
 
 function Documental() {
     const { user, isSuperuser, hasPermission, canManageCategory } = useAuth();
@@ -242,7 +243,6 @@ function Documental() {
             // le añadimos el dominio de la API si estamos en desarrollo para que funcione el link directo.
             // Aunque el proxy debería manejarlo, a veces window.open ignora el proxy local.
             if (doc.url.startsWith('/uploads')) {
-                const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:3001';
                 downloadUrl = `${API_URL}${doc.url}`;
             } else if (doc.url.startsWith('/documentos/')) {
                 // Manejo de legados: si empieza por /documentos/ (carpeta public), usar el dominio del frontend

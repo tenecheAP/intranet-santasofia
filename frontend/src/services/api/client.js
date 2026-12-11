@@ -1,5 +1,7 @@
-// Usar variable de entorno si está disponible, sino usar proxy (para desarrollo local)
-const baseUrl = process.env.REACT_APP_API_URL || '';
+import API_URL from '../../config';
+
+// URL base de la API (resuelta en runtime; ver src/config.js)
+const baseUrl = API_URL;
 
 const request = async (method, path, body = null) => {
   const isFormData = body instanceof FormData;
