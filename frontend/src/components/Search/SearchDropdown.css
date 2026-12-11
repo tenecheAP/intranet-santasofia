@@ -1,0 +1,201 @@
+/* ============================================================
+   SearchDropdown.css — Búsqueda Global
+   ============================================================ */
+
+.search-global-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-global-input-wrap {
+  display: flex;
+  align-items: center;
+  background: rgba(255,255,255,0.12);
+  border: 1px solid rgba(255,255,255,0.25);
+  border-radius: 24px;
+  padding: 5px 14px;
+  gap: 8px;
+  transition: background .2s, border-color .2s, width .3s;
+  width: 200px;
+}
+
+.search-global-input-wrap:focus-within {
+  background: rgba(255,255,255,0.22);
+  border-color: rgba(255,255,255,0.6);
+  width: 300px;
+}
+
+.search-global-input {
+  background: none;
+  border: none;
+  outline: none;
+  color: #fff;
+  font-size: 0.88rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.search-global-input::placeholder { color: rgba(255,255,255,0.6); }
+
+.search-global-icon { color: rgba(255,255,255,0.7); flex-shrink: 0; }
+.search-global-clear {
+  background: none; border: none; cursor: pointer;
+  color: rgba(255,255,255,0.6); display: flex; align-items: center;
+  flex-shrink: 0; padding: 0;
+}
+.search-global-clear:hover { color: #fff; }
+
+/* Dropdown panel */
+.search-dropdown-panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 400px;
+  max-width: 95vw;
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 12px 48px rgba(0,0,0,.22), 0 2px 8px rgba(0,0,0,.1);
+  z-index: 3000;
+  overflow: hidden;
+  animation: dropFade .15s ease;
+}
+
+@keyframes dropFade {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.search-dropdown-header {
+  padding: 10px 16px;
+  background: #f7f9ff;
+  border-bottom: 1px solid #e8edf5;
+  font-size: 0.78rem;
+  color: #546e9a;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.search-dropdown-loading {
+  padding: 24px;
+  text-align: center;
+  color: #546e9a;
+  font-size: 0.88rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.search-dropdown-empty {
+  padding: 28px 16px;
+  text-align: center;
+  color: #999;
+  font-size: 0.88rem;
+}
+
+.search-group-label {
+  padding: 7px 16px 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  color: #aab;
+  background: #fafbff;
+  border-top: 1px solid #eef0f8;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.search-result-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 16px;
+  cursor: pointer;
+  text-decoration: none;
+  color: inherit;
+  transition: background .12s;
+  border-bottom: 1px solid #f3f4f8;
+}
+
+.search-result-item:last-child { border-bottom: none; }
+.search-result-item:hover { background: #f0f4ff; }
+
+.search-result-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.icon-pagina     { background: #e8eeff; color: #1a2744; }
+.icon-noticia    { background: #fff0e8; color: #c04a00; }
+.icon-documento  { background: #e8f8f0; color: #1a6936; }
+.icon-directorio { background: #fff8e1; color: #7a5c00; }
+.icon-sistema    { background: #f0e8ff; color: #5a1a99; }
+
+.search-result-body { flex: 1; min-width: 0; }
+
+.search-result-title {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #1a2744;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.search-result-desc {
+  font-size: 0.78rem;
+  color: #546e9a;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.search-result-cat {
+  display: inline-block;
+  padding: 1px 7px;
+  background: #e8eeff;
+  border-radius: 10px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #1a2744;
+  margin-top: 3px;
+}
+
+/* Footer */
+.search-dropdown-footer {
+  padding: 10px 16px;
+  background: #f7f9ff;
+  border-top: 1px solid #e8edf5;
+  text-align: center;
+}
+
+.search-dropdown-footer a {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #1a2744;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.search-dropdown-footer a:hover { color: #0056b3; }
+
+/* Responsive */
+@media (max-width: 768px) {
+  .search-global-input-wrap { width: 160px; }
+  .search-global-input-wrap:focus-within { width: 220px; }
+  .search-dropdown-panel { width: 320px; right: -60px; }
+}
+
