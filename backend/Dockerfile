@@ -6,7 +6,7 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y postgresql-client && rm -rf /var/lib/apt/lists/*
 
 # Copia e instala dependencias de Node.js
-COPY package.json ./
+COPY package*.json ./
 RUN npm install --omit=dev
 
 # Copia el código de la API
