@@ -6,20 +6,28 @@ function LoginModal({ isOpen, onClose }) {
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
+    const [submitting, setSubmitting] = useState(false);
     const { login } = useAuth();
 
     if (!isOpen) return null;
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
         setError('');
-        const result = login(username, password);
-        if (result.success) {
-            onClose();
-            setUsername('');
-            setPassword('');
-        } else {
-            setError(result.message);
+        setSubmitting(true);
+        try {
+            const result = await login(username, password);
+            if (result.success) {
+                onClose();
+                setUsername('');
+                setPassword('');
+            } else {
+                setError(result.message);
+            }
+        } catch (err) {
+            setError(err.message || 'Error de conexión');
+        } finally {
+            setSubmitting(false);
         }
     };
 
@@ -54,7 +62,9 @@ function LoginModal({ isOpen, onClose }) {
 
                     {error && <div className="error-message">{error}</div>}
 
-                    <button type="submit" className="login-btn-submit">Ingresar</button>
+                    <button type="submit" className="login-btn-submit" disabled={submitting}>
+                        {submitting ? 'Ingresando...' : 'Ingresar'}
+                    </button>
                 </form>
             </div>
         </div>

@@ -6,8 +6,14 @@ const request = async (method, path, body = null) => {
 
   const options = {
     method,
-    headers: {}, // Do not default Content-Type globally yet
+    headers: {},
   };
+
+  // Adjuntar token JWT si el usuario ha iniciado sesión
+  const token = localStorage.getItem('token');
+  if (token) {
+    options.headers['Authorization'] = `Bearer ${token}`;
+  }
 
   if (!isFormData) {
     options.headers['Content-Type'] = 'application/json';
@@ -23,7 +29,18 @@ const request = async (method, path, body = null) => {
 
   if (!response.ok) {
     const errorBody = await response.text();
-    throw new Error(errorBody || 'Request failed');
+    let parsed = null;
+    try {
+      parsed = JSON.parse(errorBody);
+    } catch (e) {
+      parsed = null;
+    }
+
+    const message = (parsed && (parsed.error || parsed.message)) || errorBody || `Error HTTP ${response.status}`;
+    const err = new Error(message);
+    err.status = response.status;
+    err.response = { status: response.status, data: parsed || { error: message } };
+    throw err;
   }
 
   // Handle 204 No Content
@@ -39,6 +56,7 @@ const client = {
   get: (path) => request('GET', path),
   post: (path, body) => request('POST', path, body),
   put: (path, body) => request('PUT', path, body),
+  patch: (path, body) => request('PATCH', path, body),
   delete: (path) => request('DELETE', path),
 };
 
