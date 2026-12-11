@@ -26,6 +26,24 @@ Las imágenes están declaradas para subirse a tu repositorio en Docker Hub:
 * **Frontend Web:** `webmasterss/intranet-frontend:latest`
 * **Base de Datos:** `postgres:15-alpine` (imagen oficial estándar)
 
+> **Estado de publicación (actualizado):** las imágenes ya están publicadas en Docker Hub.
+> Además de `:latest` se publicó un tag de versión fijo (inmutable) para despliegues
+> reproducibles: `webmasterss/intranet-backend:2026-12-11` y
+> `webmasterss/intranet-frontend:2026-12-11`. Se recomienda desplegar con el tag de
+> versión y no con `:latest`.
+>
+> **Auto-inicialización de la base de datos:** la imagen del backend ejecuta
+> `initDb` al arrancar (crea/verifica todas las tablas a partir de `schema.sql`,
+> siembra el superusuario `admin`, páginas base, directorio, mapa y aplicativos).
+> Es decir, la base de datos PostgreSQL puede iniciar vacía y el backend crea la
+> estructura sola. No es obligatorio cargar scripts SQL manualmente en el servidor.
+>
+> **Nota sobre el frontend:** `REACT_APP_API_URL` se *hornea* en tiempo de build
+> (React CRA). La imagen publicada quedó compilada apuntando a
+> `http://192.168.43.222:3001`; si el despliegue final expone la API en otra
+> IP/puerto o mediante Ingress, hay que reconstruir el frontend con el valor
+> correcto (`scripts/build-and-push.sh <URL>`).
+
 ---
 
 ## 3. Variables de Entorno (ConfigMaps vs Secrets)
@@ -130,6 +148,13 @@ volumes:
 ## 5. Pasos para Compilar y Subir las Imágenes a Docker Hub
 
 Antes de desplegar en Kubernetes, ejecuta estos comandos desde la raíz del proyecto para compilar y publicar las imágenes:
+
+> **Automatizado:** el script `scripts/build-and-push.sh` hace todo esto de una vez,
+> con tag de versión incluido. Uso:
+> ```bash
+> ./scripts/build-and-push.sh http://192.168.43.222:3001 webmasterss
+> ```
+> (primer argumento = URL de la API que se hornea en el frontend; segundo = usuario de Docker Hub).
 
 ### 1. Iniciar sesión en Docker Hub:
 ```bash
