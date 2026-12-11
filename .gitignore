@@ -13,11 +13,10 @@ dist/
 *.log
 
 # Environment variables (allow .env.example for documentation)
+# Se ignoran TODOS los .env.* (incluye .env.production con secretos reales),
+# excepto la plantilla .env.example
 .env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+.env.*
 !.env.example
 
 # Docker

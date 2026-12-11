@@ -38,15 +38,31 @@ Las imágenes están declaradas para subirse a tu repositorio en Docker Hub:
 > Es decir, la base de datos PostgreSQL puede iniciar vacía y el backend crea la
 > estructura sola. No es obligatorio cargar scripts SQL manualmente en el servidor.
 >
-> **Nota sobre el frontend:** `REACT_APP_API_URL` se *hornea* en tiempo de build
-> (React CRA). La imagen publicada quedó compilada apuntando a
-> `http://192.168.43.222:3001`; si el despliegue final expone la API en otra
-> IP/puerto o mediante Ingress, hay que reconstruir el frontend con el valor
-> correcto (`scripts/build-and-push.sh <URL>`).
+> **Nota sobre el frontend (URL de la API en runtime):** la imagen del frontend
+> resuelve la URL de la API en **tiempo de ejecución**, así que la MISMA imagen
+> sirve para cualquier IP/puerto sin recompilar. El contenedor lee la variable de
+> entorno `API_URL` al arrancar y la escribe en `config.js`. En Kubernetes basta
+> con definir `API_URL` en el Deployment del frontend, por ejemplo:
+>
+> ```yaml
+> env:
+>   - name: API_URL
+>     value: "http://<IP_QUE_ASIGNE_LUIS>:3001"
+> ```
+>
+> Prioridad de resolución: `API_URL` (runtime) → `REACT_APP_API_URL` (build) →
+> vacío (mismo origen, útil detrás de un Ingress). Si no se define `API_URL`, el
+> valor por defecto de build es `http://192.168.43.222:3001`.
 
 ---
 
 ## 3. Variables de Entorno (ConfigMaps vs Secrets)
+
+> **Valores reales ya definidos:** los secretos reales (POSTGRES_PASSWORD,
+> DB_PASSWORD, JWT_SECRET, INITIAL_ADMIN_PASSWORD) ya están generados en el
+> archivo `.env.production` del proyecto (NO versionado en Git). Entregar ese
+> archivo a Infraestructura por canal seguro. Los YAML de abajo son solo el
+> formato; sustituir por esos valores.
 
 Para la creación de los manifiestos de Kubernetes (`Secret` y `ConfigMap`):
 
