@@ -1,6 +1,7 @@
 const { Router } = require('express');
 const router = Router();
 const dbController = require('../controllers/db.controller');
+const { verifyToken, requireSuperuser } = require('../middleware/auth.middleware');
 const multer = require('multer');
 const path = require('path');
 
@@ -16,7 +17,8 @@ const upload = multer({
     }
 });
 
-router.get('/backup', dbController.backup);
-router.post('/restore', upload.single('backup'), dbController.restore);
+// Rutas sensibles: solo superusuario autenticado (descarga/reemplazo total de la BD)
+router.get('/backup', verifyToken, requireSuperuser, dbController.backup);
+router.post('/restore', verifyToken, requireSuperuser, upload.single('backup'), dbController.restore);
 
 module.exports = router;

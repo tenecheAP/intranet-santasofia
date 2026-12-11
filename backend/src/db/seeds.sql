@@ -1,7 +1,7 @@
--- Insertar usuario superadmin inicial (Contraseña por defecto: SantaSofia.2026*)
-INSERT INTO usuarios (username, password, nombre, rol, permisos, activo)
-VALUES ('admin', '424b9dae88ff2be278e38466b0dfa212:c35398d5a153200ff387d7b3ea855d082c5f1fa61fe04f98297b8cb968fb7144bb837839659b66904fb33bdfc5bbf5d04581177651c6b12a5509ba326d9c6691', 'Super Administrador', 'superuser', '{"secciones":["*"],"categorias_documentos":["*"]}', true)
-ON CONFLICT (username) DO NOTHING;
+-- El superusuario 'admin' NO se siembra aquí con una contraseña fija conocida
+-- (riesgo de seguridad en producción). Lo crea el backend (initDb) usando la
+-- variable de entorno INITIAL_ADMIN_PASSWORD y obliga a cambiarla al 1er ingreso.
+-- Ver backend/src/db/initDb.js (paso 3).
 
 -- Insertar documentos de ejemplo (basados en Documental.js)
 INSERT INTO documentos (titulo, categoria, tipo, fecha, url) VALUES

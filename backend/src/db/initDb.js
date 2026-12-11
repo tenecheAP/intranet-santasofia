@@ -177,14 +177,22 @@ async function initDb(maxRetries = 10, delayMs = 3000) {
                     console.log('[DB Auto-Init] Superusuario inicial "admin" creado con cambio de contraseña obligatorio.');
                 } else {
                     const adminUser = adminRes.rows[0];
-                    const isDefaultPass = verifyPassword(initialAdminPass, adminUser.password);
-                    if (isDefaultPass) {
+                    // Contraseña conocida legada que pudo quedar sembrada por seeds.sql antiguos
+                    const LEGACY_DEFAULT_PASS = 'SantaSofia.2026*';
+
+                    const matchesConfigured = verifyPassword(initialAdminPass, adminUser.password);
+                    const matchesLegacyDefault = initialAdminPass !== LEGACY_DEFAULT_PASS
+                        && verifyPassword(LEGACY_DEFAULT_PASS, adminUser.password);
+
+                    if (matchesConfigured || matchesLegacyDefault) {
                         await client.query(`
                             UPDATE usuarios 
                             SET password = $1, rol = 'superuser', permisos = '{"secciones":["*"],"categorias_documentos":["*"]}', activo = true, debe_cambiar_password = true
                             WHERE id = $2
                         `, [hashedAdminPass, adminUser.id]);
-                        console.log('[DB Auto-Init] Usuario "admin" configurado con cambio de contraseña obligatorio.');
+                        console.log('[DB Auto-Init] Usuario "admin" reconfigurado con la contraseña inicial y cambio obligatorio.');
+                    } else {
+                        console.log('[DB Auto-Init] Usuario "admin" ya tiene contraseña personalizada; no se modifica.');
                     }
                 }
 
