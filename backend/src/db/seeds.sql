@@ -1,8 +1,6 @@
--- Insertar usuario admin por defecto (Password: admin123)
--- Nota: En producción las contraseñas deben estar hasheadas (bcrypt). 
--- Este es un ejemplo simplificado o requiere que el backend maneje el hash al login.
-INSERT INTO usuarios (username, password, nombre, rol)
-VALUES ('admin', 'admin123', 'Administrador', 'admin')
+-- Insertar usuario superadmin inicial (Contraseña por defecto: SantaSofia.2026*)
+INSERT INTO usuarios (username, password, nombre, rol, permisos, activo)
+VALUES ('admin', '424b9dae88ff2be278e38466b0dfa212:c35398d5a153200ff387d7b3ea855d082c5f1fa61fe04f98297b8cb968fb7144bb837839659b66904fb33bdfc5bbf5d04581177651c6b12a5509ba326d9c6691', 'Super Administrador', 'superuser', '{"secciones":["*"],"categorias_documentos":["*"]}', true)
 ON CONFLICT (username) DO NOTHING;
 
 -- Insertar documentos de ejemplo (basados en Documental.js)

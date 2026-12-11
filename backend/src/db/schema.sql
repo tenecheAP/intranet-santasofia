@@ -4,8 +4,12 @@ CREATE TABLE IF NOT EXISTS usuarios (
     username VARCHAR(50) UNIQUE NOT NULL,
     password VARCHAR(255) NOT NULL,
     nombre VARCHAR(100) NOT NULL,
-    rol VARCHAR(20) DEFAULT 'user',
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    rol VARCHAR(30) DEFAULT 'user',
+    permisos JSONB DEFAULT '{}',
+    activo BOOLEAN DEFAULT TRUE,
+    debe_cambiar_password BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 -- Crear tabla de documentos
@@ -110,4 +114,28 @@ CREATE TABLE IF NOT EXISTS notificaciones (
 );
 
 CREATE INDEX IF NOT EXISTS idx_notificaciones_vigentes ON notificaciones (activa, fecha_inicio, fecha_fin);
+
+-- Crear tabla de páginas y artículos dinámicos (CMS)
+CREATE TABLE IF NOT EXISTS paginas (
+    id SERIAL PRIMARY KEY,
+    slug VARCHAR(120) UNIQUE NOT NULL,
+    titulo VARCHAR(255) NOT NULL,
+    subtitulo VARCHAR(500),
+    seccion VARCHAR(50) NOT NULL,
+    contenido TEXT NOT NULL,
+    imagen_portada VARCHAR(500),
+    adjuntos JSONB DEFAULT '[]',
+    publicado BOOLEAN DEFAULT TRUE,
+    destacado BOOLEAN DEFAULT FALSE,
+    orden INTEGER DEFAULT 0,
+    visitas INTEGER DEFAULT 0,
+    autor_id INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_paginas_slug ON paginas(slug);
+CREATE INDEX IF NOT EXISTS idx_paginas_seccion ON paginas(seccion);
+CREATE INDEX IF NOT EXISTS idx_paginas_publicado ON paginas(publicado);
+
 
