@@ -1,5 +1,5 @@
 # --- FASE 1: BUILD (Compilación) ---
-FROM node:18-alpine as builder
+FROM node:20-alpine AS builder
 
 WORKDIR /app
 
