@@ -2,6 +2,7 @@ const pool = require('../db/pool');
 const path = require('path');
 const fs = require('fs');
 const { validateBloques, contieneTipoBloque } = require('../utils/bloques');
+const { puedeGestionarPagina, filtrarPaginasPermitidas } = require('../utils/permisos');
 
 // Parsea y valida el campo 'bloques' (acepta JSON string o array).
 function parseBloques(raw) {
@@ -103,7 +104,7 @@ const getAllAdmin = async (req, res) => {
             ORDER BY p.seccion ASC, p.orden ASC, p.updated_at DESC
         `;
         const result = await pool.query(query);
-        res.json(result.rows);
+        res.json(filtrarPaginasPermitidas(req.user, result.rows));
     } catch (error) {
         console.error('Error en getAllAdmin páginas:', error);
         res.status(500).json({ error: 'Error al obtener lista administrativa de páginas' });
@@ -177,6 +178,10 @@ const createPage = async (req, res) => {
         const pageOrden = orden !== undefined ? parseInt(orden, 10) : 0;
         const autorId = req.user ? req.user.id : null;
 
+        if (!puedeGestionarPagina(req.user, finalSlug)) {
+            return res.status(403).json({ error: 'No tienes permiso para crear/editar esta página.' });
+        }
+
         const result = await pool.query(
             `INSERT INTO paginas (slug, titulo, subtitulo, seccion, contenido, imagen_portada, adjuntos, bloques, publicado, destacado, orden, autor_id)
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
@@ -205,6 +210,10 @@ const updatePage = async (req, res) => {
         }
 
         const page = current.rows[0];
+
+        if (!puedeGestionarPagina(req.user, page.slug)) {
+            return res.status(403).json({ error: 'No tienes permiso para editar esta página.' });
+        }
 
         // Validar slug si se intenta cambiar
         let finalSlug = page.slug;
@@ -284,6 +293,13 @@ const updatePage = async (req, res) => {
 const toggleStatus = async (req, res) => {
     const id = parseInt(req.params.id, 10);
     try {
+        const cur = await pool.query('SELECT slug FROM paginas WHERE id = $1', [id]);
+        if (cur.rows.length === 0) {
+            return res.status(404).json({ error: 'Página no encontrada' });
+        }
+        if (!puedeGestionarPagina(req.user, cur.rows[0].slug)) {
+            return res.status(403).json({ error: 'No tienes permiso para cambiar esta página.' });
+        }
         const result = await pool.query(
             'UPDATE paginas SET publicado = NOT publicado, updated_at = CURRENT_TIMESTAMP WHERE id = $1 RETURNING id, slug, titulo, publicado',
             [id]
@@ -307,6 +323,9 @@ const deletePage = async (req, res) => {
         const current = await pool.query('SELECT slug, imagen_portada FROM paginas WHERE id = $1', [id]);
         if (current.rows.length === 0) {
             return res.status(404).json({ error: 'Página no encontrada' });
+        }
+        if (!puedeGestionarPagina(req.user, current.rows[0].slug)) {
+            return res.status(403).json({ error: 'No tienes permiso para eliminar esta página.' });
         }
 
         // Si es una de las páginas reservadas del sistema, proteger contra borrado accidental

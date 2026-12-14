@@ -10,6 +10,7 @@ import {
 import './PagesAdmin.css';
 import API_URL from '../config';
 import BlockEditor from '../components/blocks/BlockEditor';
+import { htmlABloques } from '../components/blocks/convertir';
 
 /* ============================================================
    Constantes
@@ -820,10 +821,28 @@ export default function PagesAdmin() {
                                             puedeHtml={isSuperuser()}
                                         />
                                     ) : (
-                                        <RichEditor
-                                            value={form.contenido}
-                                            onChange={val => handleField('contenido', val)}
-                                        />
+                                        <>
+                                            <button
+                                                type="button"
+                                                className="blked-btn"
+                                                style={{ marginBottom: 8 }}
+                                                onClick={() => {
+                                                    const b = htmlABloques(form.contenido || '');
+                                                    if (!b.length) {
+                                                        setFormError('No se detectó contenido convertible automáticamente. Edita el HTML manualmente.');
+                                                        return;
+                                                    }
+                                                    if (window.confirm(`Se detectaron ${b.length} bloque(s). ¿Pasar al editor visual con este contenido? (podrás ajustarlo)`)) {
+                                                        handleField('bloques', b);
+                                                        handleField('modo', 'visual');
+                                                    }
+                                                }}
+                                            >🔄 Convertir a bloques (mejor esfuerzo)</button>
+                                            <RichEditor
+                                                value={form.contenido}
+                                                onChange={val => handleField('contenido', val)}
+                                            />
+                                        </>
                                     )}
                                 </div>
 
