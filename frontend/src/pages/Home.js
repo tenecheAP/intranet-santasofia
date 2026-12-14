@@ -3,6 +3,7 @@ import './Home.css';
 import { Link } from 'react-router-dom';
 import NewsCarousel from '../components/Home/NewsCarousel';
 import NewsSidebar from '../components/Home/NewsSidebar';
+import AccesosRapidos from '../components/Home/AccesosRapidos';
 import { useNotification } from '../context/NotificationContext';
 import { getActiveNotifications } from '../services/api/notifications.service';
 
@@ -81,28 +82,7 @@ function Home() {
         </Link>
       </div>
 
-      <div className="section-divider">
-        <h2>Accesos Rápidos</h2>
-        <hr />
-      </div>
-
-      <div className="card-grid">
-        <div className="info-card">
-          <h2>Anuncios Recientes</h2>
-          <p>Consulta las últimas novedades y comunicados importantes de la dirección.</p>
-          <a href="#" className="card-link">Ver Anuncios</a>
-        </div>
-        <div className="info-card">
-          <h2>Acceso a Sistemas</h2>
-          <p>Enlaces directos a Sevenet, Hosvital, Ssofthia y otras aplicaciones internas.</p>
-          <Link to="/sistemas" className="card-link">Ir a Sistemas</Link>
-        </div>
-        <div className="info-card">
-          <h2>Documentos Clave</h2>
-          <p>Encuentra políticas, procedimientos, manuales y guías de práctica clínica.</p>
-          <Link to="/documental" className="card-link">Ver Documentos</Link>
-        </div>
-      </div>
+      <AccesosRapidos />
 
       <p className="welcome-message">
         Recuerda que la información aquí contenida es para uso interno.

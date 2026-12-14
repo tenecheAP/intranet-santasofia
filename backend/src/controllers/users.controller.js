@@ -1,5 +1,48 @@
 const pool = require('../db/pool');
 const { hashPassword } = require('../utils/security');
+const { sanitizeAccesosRapidos } = require('../utils/accesosRapidos');
+
+/**
+ * Obtener los accesos rápidos del usuario en sesión (cualquier usuario autenticado)
+ */
+const getMisAccesos = async (req, res) => {
+    try {
+        const result = await pool.query(
+            "SELECT COALESCE(accesos_rapidos, '[]'::jsonb) AS accesos FROM usuarios WHERE id = $1",
+            [req.user.id]
+        );
+        if (result.rows.length === 0) {
+            return res.status(404).json({ error: 'Usuario no encontrado' });
+        }
+        res.json(result.rows[0].accesos || []);
+    } catch (error) {
+        console.error('Error al obtener accesos rápidos:', error);
+        res.status(500).json({ error: 'Error al obtener los accesos rápidos' });
+    }
+};
+
+/**
+ * Reemplazar los accesos rápidos del usuario en sesión (cualquier usuario autenticado)
+ */
+const updateMisAccesos = async (req, res) => {
+    const accesos = sanitizeAccesosRapidos(req.body && req.body.accesos);
+    try {
+        const result = await pool.query(
+            `UPDATE usuarios
+             SET accesos_rapidos = $1::jsonb, updated_at = CURRENT_TIMESTAMP
+             WHERE id = $2
+             RETURNING accesos_rapidos`,
+            [JSON.stringify(accesos), req.user.id]
+        );
+        if (result.rows.length === 0) {
+            return res.status(404).json({ error: 'Usuario no encontrado' });
+        }
+        res.json(result.rows[0].accesos_rapidos || []);
+    } catch (error) {
+        console.error('Error al actualizar accesos rápidos:', error);
+        res.status(500).json({ error: 'Error al guardar los accesos rápidos' });
+    }
+};
 
 /**
  * Obtener todos los usuarios (solo Superusuario)
@@ -166,6 +209,8 @@ const deleteUser = async (req, res) => {
 };
 
 module.exports = {
+    getMisAccesos,
+    updateMisAccesos,
     getAllUsers,
     createUser,
     updateUser,

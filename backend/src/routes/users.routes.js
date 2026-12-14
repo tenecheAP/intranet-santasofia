@@ -3,7 +3,12 @@ const router = Router();
 const usersController = require('../controllers/users.controller');
 const { verifyToken, requireSuperuser } = require('../middleware/auth.middleware');
 
-// Todas las rutas de administración de usuarios requieren token y rol 'superuser'
+// Accesos rápidos del propio usuario (cualquier usuario autenticado).
+// Deben declararse ANTES del guard de superusuario de abajo.
+router.get('/me/accesos-rapidos', verifyToken, usersController.getMisAccesos);
+router.put('/me/accesos-rapidos', verifyToken, usersController.updateMisAccesos);
+
+// Administración de usuarios (solo superusuario)
 router.use(verifyToken);
 router.use(requireSuperuser);
 
@@ -14,4 +19,3 @@ router.put('/:id/password', usersController.resetPassword);
 router.delete('/:id', usersController.deleteUser);
 
 module.exports = router;
-
