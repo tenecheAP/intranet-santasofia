@@ -1,5 +1,7 @@
-version: '3.8'
-
+# Intranet Santa Sofía — Docker Compose de DESARROLLO.
+# Levanta db + api (build local) + frontend (react-scripts, hot reload).
+# Usa las variables del archivo .env (env_file). Uso:
+#   docker compose up -d
 services:
 
   # =======================================================

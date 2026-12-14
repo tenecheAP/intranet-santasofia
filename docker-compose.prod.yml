@@ -1,5 +1,7 @@
-version: '3.8'
-
+# Intranet Santa Sofía — Docker Compose de PRODUCCIÓN.
+# Usa las imágenes publicadas en Docker Hub. Las variables salen del archivo
+# .env.production. Uso:
+#   docker compose --env-file .env.production -f docker-compose.prod.yml up -d
 services:
 
   # =======================================================
