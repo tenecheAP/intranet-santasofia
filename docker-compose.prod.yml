@@ -1,6 +1,7 @@
 # Intranet Santa Sofía — Docker Compose de PRODUCCIÓN.
-# Usa las imágenes publicadas en Docker Hub. Las variables salen del archivo
-# .env.production. Uso:
+# Usa SOLO las imágenes publicadas en Docker Hub: NO requiere el código fuente.
+# El backend crea el esquema y siembra los datos base al arrancar (initDb).
+# Las variables salen del archivo .env.production. Uso:
 #   docker compose --env-file .env.production -f docker-compose.prod.yml up -d
 services:
 
@@ -21,8 +22,6 @@ services:
       - "5432"
     volumes:
       - db-data:/var/lib/postgresql/data
-      - ./backend/src/db/schema.sql:/docker-entrypoint-initdb.d/1-schema.sql
-      - ./backend/src/db/seeds.sql:/docker-entrypoint-initdb.d/2-seeds.sql
     healthcheck:
       test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-user_intranet} -d ${POSTGRES_DB:-intranet_db}" ]
       interval: 10s
@@ -34,9 +33,6 @@ services:
   # =======================================================
   api:
     image: webmasterss/intranet-backend:latest
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
     restart: always
     ports:
       - "3001:3001"
@@ -72,11 +68,6 @@ services:
   # =======================================================
   frontend:
     image: webmasterss/intranet-frontend:latest
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-      args:
-        - REACT_APP_API_URL=${REACT_APP_API_URL:-http://localhost:3001}
     restart: always
     ports:
       - "80:80"
