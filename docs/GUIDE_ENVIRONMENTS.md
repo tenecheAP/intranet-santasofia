@@ -10,10 +10,9 @@ Este proyecto está configurado para trabajar en dos ambientes distintos: **Desa
 - **Archivo de configuración:** `docker-compose.yml`
 
 **Cómo iniciar en Desarrollo:**
-```powershell
-docker compose -f docker-compose.yml up --build
+```bash
+docker compose up -d
 ```
-> Nota: El script `deploy.ps1` actual usa esta configuración por defecto.
 
 ---
 

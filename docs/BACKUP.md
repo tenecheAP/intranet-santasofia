@@ -115,7 +115,7 @@ Expand-Archive -Path ".\backups\intranet-backup-2025-12-07_1130.zip" -Destinatio
 cd intranet-restored
 
 # Desplegar
-.\deploy.ps1
+docker compose -f docker-compose.prod.yml up -d
 ```
 
 **En Linux/Mac:**
@@ -127,8 +127,7 @@ tar -xzf backups/intranet-backup-2025-12-07_1130.tar.gz -C ./intranet-restored
 cd intranet-restored
 
 # Desplegar
-chmod +x deploy.sh
-./deploy.sh
+docker compose -f docker-compose.prod.yml up -d
 ```
 
 ### Restaurar Base de Datos

@@ -322,7 +322,7 @@ Ctrl + Shift + Delete
 
 Para más información:
 - Consulta `README.md` para comandos de Docker
-- Revisa `DEPLOY_GITHUB_TO_SERVER.md` para despliegue
+- Revisa `ENTREGA_A_LUIS.md` para el despliegue
 - Verifica logs: `docker compose logs frontend`
 
 ---

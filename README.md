@@ -334,7 +334,7 @@ Si necesitas desplegar desde GitHub a un servidor sin acceso directo a internet:
    docker compose --env-file .env.production -f docker-compose.prod.yml up -d
    ```
 
-📖 **Para instrucciones detalladas paso a paso, consulta: `DEPLOY_GITHUB_TO_SERVER.md`**
+📖 **Para instrucciones detalladas paso a paso, consulta: `ENTREGA_A_LUIS.md`**
 
 ## 🔐 Seguridad
 
@@ -359,11 +359,11 @@ Para más información sobre el proyecto, consulta:
 
 ### 📚 Guías de Documentación
 - **`README.md`** - Este archivo (guía principal)
-- **`DEPLOY_GITHUB_TO_SERVER.md`** - Despliegue desde GitHub al servidor
-- **`TRANSFER_CHECKLIST.md`** - Checklist completo de transferencia
-- **`BACKUP.md`** - Guía de backup y restauración
-- **`PROJECT_STRUCTURE.md`** - Estructura detallada del proyecto
-- **`TUTORIAL_PROMPT.md`** - Generar tutorial personalizado con IA
+- **`ENTREGA_A_LUIS.md`** - Entrega y despliegue (Docker)
+- **`CHECKLIST_DESPLIEGUE.md`** - Checklist de despliegue
+- **`docs/BACKUP.md`** - Guía de backup y restauración
+- **`docs/CONFIGURAR_APLICATIVOS.md`** - Configurar los aplicativos
+- **`docs/GUIA_EDICION_DOCUMENTOS.md`** - Edición de documentos (admin)
 
 ### 🔧 Scripts Útiles
 - **`scripts/build-and-push.sh`** - Compila y publica las imágenes en Docker Hub

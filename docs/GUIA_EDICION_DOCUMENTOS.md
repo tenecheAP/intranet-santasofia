@@ -10,7 +10,7 @@ Como administrador, puedes **editar cualquier documento** incluyendo cambiar su 
 1. Haz clic en **"Iniciar Sesión de Admin"** en la esquina superior derecha
 2. Ingresa las credenciales:
    - **Usuario**: `admin`
-   - **Contraseña**: `Isabella`
+   - **Contraseña**: la definida en `INITIAL_ADMIN_PASSWORD` (cámbiala en el primer ingreso)
 
 ### Paso 2: Ir a Gestión Documental
 1. En el menú principal, haz clic en **"Documental"**
@@ -90,10 +90,9 @@ Si quieres eliminar un documento completamente:
 
 ## 💾 Persistencia de Datos
 
-Todos los cambios se guardan automáticamente en el navegador (localStorage), por lo que:
-- ✅ Los cambios persisten al recargar la página
-- ✅ No necesitas hacer nada adicional
-- ⚠️ Si cambias de navegador o borras los datos del navegador, se perderán
+Todos los cambios se guardan en la base de datos a través de la API, por lo que:
+- ✅ Los cambios persisten para todos los usuarios (no solo en tu navegador)
+- ✅ Quedan registrados en el servidor al guardar
 
 ## 🔒 Seguridad
 
