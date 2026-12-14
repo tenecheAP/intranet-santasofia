@@ -159,6 +159,7 @@ async function initDb(maxRetries = 10, delayMs = 3000) {
                 await client.query(`
                     ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS rol VARCHAR(30) DEFAULT 'user';
                     ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS permisos JSONB DEFAULT '{}';
+                    ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS accesos_rapidos JSONB DEFAULT '[]';
                     ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS activo BOOLEAN DEFAULT TRUE;
                     ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS debe_cambiar_password BOOLEAN DEFAULT FALSE;
                     ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
@@ -260,19 +261,49 @@ async function initDb(maxRetries = 10, delayMs = 3000) {
                 // Columna para el editor de bloques (aplica también a BD ya existentes)
                 await client.query("ALTER TABLE paginas ADD COLUMN IF NOT EXISTS bloques JSONB DEFAULT '[]'");
 
-                const pagesCount = await client.query('SELECT COUNT(*) FROM paginas');
-                if (parseInt(pagesCount.rows[0].count, 10) === 0) {
-                    console.log('[DB Auto-Init] Inicializando páginas institucionales base...');
-                    for (const p of INITIAL_PAGES) {
-                        await client.query(
-                            `INSERT INTO paginas (slug, titulo, subtitulo, seccion, contenido, publicado, destacado, orden)
-                             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-                             ON CONFLICT (slug) DO NOTHING`,
-                            [p.slug, p.titulo, p.subtitulo, p.seccion, p.contenido, p.publicado, p.destacado, p.orden]
-                        );
+                // Sembrar páginas institucionales (base + agregadas por el CMS) de forma
+                // IDEMPOTENTE. Se usa paginas_seed.json (export real de las páginas) si existe;
+                // si no, se cae a las páginas base (INITIAL_PAGES).
+                // ON CONFLICT (slug) DO NOTHING => nunca sobreescribe páginas ya editadas,
+                // pero garantiza que en un despliegue nuevo no falte ninguna página.
+                let paginasSeed = INITIAL_PAGES;
+                try {
+                    const seedPath = path.join(__dirname, 'paginas_seed.json');
+                    if (fs.existsSync(seedPath)) {
+                        const parsed = JSON.parse(fs.readFileSync(seedPath, 'utf8'));
+                        if (Array.isArray(parsed) && parsed.length > 0) {
+                            paginasSeed = parsed;
+                        }
                     }
-                    console.log('[DB Auto-Init] Páginas institucionales base registradas con éxito.');
+                } catch (seedErr) {
+                    console.warn('[DB Auto-Init] No se pudo leer paginas_seed.json; usando páginas base:', seedErr.message);
                 }
+
+                const pagesBeforeRes = await client.query('SELECT COUNT(*) FROM paginas');
+                const pagesBefore = parseInt(pagesBeforeRes.rows[0].count, 10);
+                for (const p of paginasSeed) {
+                    await client.query(
+                        `INSERT INTO paginas (slug, titulo, subtitulo, seccion, contenido, imagen_portada, adjuntos, bloques, publicado, destacado, orden)
+                         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+                         ON CONFLICT (slug) DO NOTHING`,
+                        [
+                            p.slug,
+                            p.titulo,
+                            p.subtitulo != null ? p.subtitulo : null,
+                            p.seccion,
+                            p.contenido,
+                            p.imagen_portada != null ? p.imagen_portada : null,
+                            JSON.stringify(p.adjuntos || []),
+                            JSON.stringify(p.bloques || []),
+                            p.publicado != null ? p.publicado : true,
+                            p.destacado != null ? p.destacado : false,
+                            p.orden != null ? p.orden : 0
+                        ]
+                    );
+                }
+                const pagesAfterRes = await client.query('SELECT COUNT(*) FROM paginas');
+                const pagesAfter = parseInt(pagesAfterRes.rows[0].count, 10);
+                console.log(`[DB Auto-Init] Páginas verificadas: ${pagesBefore} → ${pagesAfter} (semilla de ${paginasSeed.length}).`);
 
                 // 7. Tabla directorio telefónico con columna area
                 await client.query(`

@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
     nombre VARCHAR(100) NOT NULL,
     rol VARCHAR(30) DEFAULT 'user',
     permisos JSONB DEFAULT '{}',
+    accesos_rapidos JSONB DEFAULT '[]',
     activo BOOLEAN DEFAULT TRUE,
     debe_cambiar_password BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
