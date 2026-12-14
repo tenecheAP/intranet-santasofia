@@ -19,21 +19,24 @@ El backend crea el esquema y los datos base solo al arrancar; PostgreSQL puede i
 
 ---
 
-## Variables de entorno
+## Variables de entorno (ConfigMap)
 
-Se entregan en el archivo `.env.production`.
+Se entregan en `.env.production`. Todas se leen **en tiempo de ejecución**: para
+cambiarlas solo basta reiniciar el contenedor/pod, **sin recompilar** las imágenes.
 
-Configuración (ConfigMap): `NODE_ENV=production`, `PORT=3001`, `DB_HOST`,
-`DB_PORT=5432`, `DB_NAME=intranet_db`, `SERVER_IP`, `REACT_APP_API_URL`, `CORS_ORIGINS`.
+Configuración: `NODE_ENV=production`, `PORT=3001`, `DB_HOST`, `DB_PORT=5432`,
+`DB_NAME=intranet_db`, `SERVER_IP`, `API_URL`, `CORS_ORIGINS`.
 
 Credenciales (Secret): `POSTGRES_USER`, `POSTGRES_PASSWORD`, `DB_USER`, `DB_PASSWORD`,
 `JWT_SECRET`, `INITIAL_ADMIN_PASSWORD`.
 
-`CORS_ORIGINS`: orígenes autorizados a llamar la API, separados por comas
-(ej. `http://192.168.43.222`). Debe incluir el origen del frontend. No usar `*`.
+- `API_URL`: URL del backend vista por el navegador (ej. `http://192.168.43.222:3001`).
+  El contenedor del frontend la escribe en `config.js` al arrancar.
+- `CORS_ORIGINS`: orígenes autorizados a llamar la API, separados por comas
+  (ej. `http://192.168.43.222`). Debe incluir el origen del frontend. No usar `*`.
 
-`API_URL` (frontend): URL del backend en la red interna. Se define en el Deployment del
-frontend; la misma imagen sirve para cualquier IP sin recompilar.
+Ambas son solo direcciones (no credenciales): van en ConfigMap. Cambiar IP o dominio
+no obliga a recompilar ni volver a publicar imágenes.
 
 Los YAML de Secret, ConfigMap, Deployments y Services están en `ENTREGA_PRODUCCION_KUBERNETES.md`.
 

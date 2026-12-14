@@ -96,9 +96,15 @@ data:
   DB_NAME: "intranet_db"
   # IP o Dominio accesible desde las estaciones de trabajo de la red del Hospital:
   SERVER_IP: "192.168.43.222"
+  # URL del backend vista por el navegador. La inyecta el contenedor del
+  # frontend al ARRANCAR (runtime) -> cambiar este valor NO requiere recompilar
+  # la imagen; basta con reiniciar los pods del frontend.
+  API_URL: "http://192.168.43.222:3001"
+  # Valor horneado en el build (solo respaldo; API_URL tiene prioridad).
   REACT_APP_API_URL: "http://192.168.43.222:3001"
-  # Origenes permitidos por CORS (lista separada por comas). Debe incluir el
-  # origen del frontend. No usar "*".
+  # Origenes permitidos por CORS (lista separada por comas). Se lee al ARRANCAR
+  # el backend -> cambiarlo NO requiere recompilar; basta con reiniciar el pod.
+  # Debe incluir el origen del frontend. No usar "*".
   CORS_ORIGINS: "http://192.168.43.222"
 ```
 
