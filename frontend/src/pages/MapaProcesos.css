@@ -1,104 +1,364 @@
-/* MapaProcesos.css */
+/* ============================================================
+   MapaProcesos.css — Página "Mapa de Procesos"
+   ============================================================ */
 
-.modal-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-color: rgba(0, 0, 0, 0.8);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    z-index: 1000;
-    animation: fadeIn 0.3s ease-in-out;
+.mapa-page {
+    padding: calc(var(--spacing-unit) * 3);
+    max-width: 1300px;
+    margin: 0 auto;
 }
 
-.modal-content {
-    background-color: white;
-    padding: 10px;
-    border-radius: 8px;
-    position: relative;
-    max-width: 90%;
-    max-height: 90vh;
-    overflow: auto;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-    display: flex;
-    flex-direction: column;
-}
-
-.modal-content img {
-    max-width: 100%;
-    height: auto;
-    display: block;
-    border-radius: 4px;
-}
-
-.close-btn {
-    position: absolute;
-    top: 10px;
-    right: 15px;
-    background: rgba(255, 255, 255, 0.8);
-    border: none;
-    border-radius: 50%;
-    width: 32px;
-    height: 32px;
-    font-size: 24px;
-    line-height: 32px;
-    cursor: pointer;
-    color: #333;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: background 0.2s;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-}
-
-.close-btn:hover {
-    background: white;
-    color: #000;
-}
-
-@keyframes fadeIn {
-    from {
-        opacity: 0;
-    }
-
-    to {
-        opacity: 1;
-    }
-}
-
-/* Header & Admin button */
-.mapa-header-bar {
+/* ---------- Encabezado ---------- */
+.mapa-hero {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 14px;
-    margin-bottom: 12px;
+    gap: 16px;
+    margin-bottom: calc(var(--spacing-unit) * 3);
+    padding-bottom: calc(var(--spacing-unit) * 2);
+    border-bottom: 3px solid var(--color-secondary);
 }
 
+.mapa-hero-text h1 {
+    margin: 0 0 6px;
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--color-primary);
+    line-height: 1.15;
+}
+
+.mapa-hero-text p {
+    margin: 0;
+    font-size: 1.05rem;
+    color: var(--color-text-light);
+    max-width: 70ch;
+}
+
+/* ---------- Estado de carga ---------- */
+.mapa-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 60px 20px;
+    color: var(--color-text-light);
+    font-weight: 600;
+}
+
+.mapa-spin { animation: mapaSpin 1s linear infinite; }
+@keyframes mapaSpin { to { transform: rotate(360deg); } }
+
+/* ---------- Tarjeta del visor (imagen grande) ---------- */
+.mapa-viewer-card {
+    background: #fff;
+    border: 1px solid var(--color-border);
+    border-radius: 16px;
+    box-shadow: 0 6px 24px rgba(20, 84, 149, 0.08);
+    padding: calc(var(--spacing-unit) * 3);
+    margin-bottom: calc(var(--spacing-unit) * 3);
+}
+
+.mapa-viewer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.mapa-viewer-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.mapa-viewer-title h3 {
+    margin: 0;
+    font-size: 1.3rem;
+    color: var(--color-primary);
+}
+
+.mapa-viewer-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: rgba(0, 169, 157, 0.12);
+    color: var(--color-secondary);
+    flex-shrink: 0;
+}
+
+.mapa-viewer-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.mapa-viewer-desc {
+    margin: 10px 0 18px;
+    color: var(--color-text-light);
+    font-size: 0.98rem;
+}
+
+/* Marco de la imagen (clic para ampliar) */
+.mapa-image-frame {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background:
+        linear-gradient(45deg, #f3f5f9 25%, transparent 25%, transparent 75%, #f3f5f9 75%),
+        linear-gradient(45deg, #f3f5f9 25%, #fff 25%, #fff 75%, #f3f5f9 75%);
+    background-size: 22px 22px;
+    background-position: 0 0, 11px 11px;
+    cursor: zoom-in;
+    overflow: hidden;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.mapa-image-frame:hover {
+    border-color: var(--color-secondary);
+    box-shadow: 0 8px 28px rgba(20, 84, 149, 0.14);
+}
+
+.mapa-image-frame img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 72vh;
+    object-fit: contain;
+    margin: 0 auto;
+}
+
+.mapa-image-zoom-hint {
+    position: absolute;
+    bottom: 12px;
+    right: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(20, 84, 149, 0.9);
+    color: #fff;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 20px;
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.2s, transform 0.2s;
+    pointer-events: none;
+}
+
+.mapa-image-frame:hover .mapa-image-zoom-hint {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* Estado sin imagen */
+.mapa-image-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 60px 20px;
+    border: 2px dashed var(--color-border);
+    border-radius: 12px;
+    color: var(--color-text-light);
+    text-align: center;
+}
+
+.mapa-image-empty p { margin: 0; font-weight: 600; }
+
+/* ---------- Tarjeta de caracterización (PDF) ---------- */
+.mapa-pdf-card {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+    background: linear-gradient(135deg, #ffffff 0%, #f6fafd 100%);
+    border: 1px solid var(--color-border);
+    border-left: 5px solid var(--color-primary);
+    border-radius: 14px;
+    box-shadow: 0 4px 18px rgba(20, 84, 149, 0.07);
+    padding: calc(var(--spacing-unit) * 3);
+}
+
+.mapa-pdf-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    background: rgba(20, 84, 149, 0.1);
+    color: var(--color-primary);
+    flex-shrink: 0;
+}
+
+.mapa-pdf-body { flex: 1; min-width: 220px; }
+
+.mapa-pdf-body h3 {
+    margin: 0 0 6px;
+    font-size: 1.2rem;
+    color: var(--color-primary);
+}
+
+.mapa-pdf-body p {
+    margin: 0;
+    color: var(--color-text-light);
+    font-size: 0.95rem;
+}
+
+.mapa-pdf-action { flex-shrink: 0; }
+
+.mapa-muted { color: #94a3b8; font-size: 0.9rem; font-style: italic; }
+
+/* ---------- Botones ---------- */
 .btn-mapa-admin {
-    background: #1a2744;
+    background: var(--color-primary);
     color: #fff;
     border: none;
-    border-radius: 8px;
-    padding: 9px 16px;
-    font-size: 0.88rem;
+    border-radius: 10px;
+    padding: 10px 18px;
+    font-size: 0.9rem;
     font-weight: 600;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     gap: 8px;
+    transition: background 0.2s, transform 0.1s;
+}
+
+.btn-mapa-admin:hover { background: #0f3f73; }
+.btn-mapa-admin:active { transform: translateY(1px); }
+
+.btn-mapa-ghost {
+    background: #fff;
+    color: var(--color-primary);
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    padding: 9px 15px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    text-decoration: none;
+    transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.btn-mapa-ghost:hover {
+    background: var(--color-primary);
+    color: #fff;
+    border-color: var(--color-primary);
+}
+
+.btn-mapa-primary {
+    background: var(--color-secondary);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 11px 20px;
+    font-size: 0.92rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+    transition: background 0.2s, transform 0.1s;
+}
+
+.btn-mapa-primary:hover { background: var(--color-accent); }
+.btn-mapa-primary:active { transform: translateY(1px); }
+
+/* ============================================================
+   Modal genérico (overlay reutilizado por lightbox y admin)
+   ============================================================ */
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(10, 20, 40, 0.82);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    padding: 20px;
+    animation: fadeIn 0.25s ease-in-out;
+}
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.close-btn {
+    position: fixed;
+    top: 20px;
+    right: 24px;
+    background: rgba(255, 255, 255, 0.92);
+    border: none;
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    font-size: 26px;
+    line-height: 40px;
+    cursor: pointer;
+    color: #1a2744;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s, transform 0.15s;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    z-index: 1001;
+}
+
+.close-btn:hover { background: #fff; transform: scale(1.05); }
+
+/* ---------- Lightbox de la imagen ---------- */
+.mapa-lightbox-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    max-width: 96vw;
+    max-height: 94vh;
+}
+
+.mapa-lightbox-inner img {
+    max-width: 96vw;
+    max-height: 84vh;
+    width: auto;
+    height: auto;
+    border-radius: 10px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    background: #fff;
+}
+
+.mapa-lightbox-download {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 22px;
+    padding: 8px 16px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-decoration: none;
     transition: background 0.2s;
 }
 
-.btn-mapa-admin:hover {
-    background: #0f1a30;
-}
+.mapa-lightbox-download:hover { background: rgba(255, 255, 255, 0.26); }
 
-/* Admin Modal */
+/* ============================================================
+   Modal Administrativo
+   ============================================================ */
 .mapa-admin-modal {
     background: #fff;
     border-radius: 14px;
@@ -139,10 +399,7 @@
     align-items: center;
 }
 
-.mapa-close-icon:hover {
-    background: #eef0f5;
-    color: #1a2744;
-}
+.mapa-close-icon:hover { background: #eef0f5; color: #1a2744; }
 
 .mapa-admin-body {
     padding: 20px 22px;
@@ -200,9 +457,7 @@
 }
 
 .mapa-form-group input[type="text"]:focus,
-.mapa-form-group textarea:focus {
-    border-color: #1a2744;
-}
+.mapa-form-group textarea:focus { border-color: #1a2744; }
 
 .mapa-upload-box {
     border: 2px dashed #cbd5e1;
@@ -220,14 +475,8 @@
     text-transform: none !important;
 }
 
-.mapa-upload-box:hover {
-    border-color: #1a2744;
-    background: #f0f4ff;
-}
-
-.mapa-upload-box input {
-    display: none;
-}
+.mapa-upload-box:hover { border-color: #1a2744; background: #f0f4ff; }
+.mapa-upload-box input { display: none; }
 
 .mapa-img-preview {
     margin-top: 8px;
@@ -274,10 +523,9 @@
     cursor: pointer;
 }
 
-.btn-mapa-save:hover {
-    background: #0f1a30;
-}
+.btn-mapa-save:hover { background: #0f1a30; }
 
+/* ---------- Toast ---------- */
 .mapa-toast {
     position: fixed;
     top: 20px;
@@ -297,8 +545,13 @@
 .mapa-toast.success { background: #1a6936; }
 .mapa-toast.error { background: #c0392b; }
 
+/* ---------- Responsive ---------- */
 @media (max-width: 640px) {
-    .mapa-form-row {
-        grid-template-columns: 1fr;
-    }
+    .mapa-page { padding: calc(var(--spacing-unit) * 2); }
+    .mapa-hero-text h1 { font-size: 1.5rem; }
+    .mapa-form-row { grid-template-columns: 1fr; }
+    .mapa-pdf-card { flex-direction: column; align-items: flex-start; }
+    .mapa-pdf-action { width: 100%; }
+    .mapa-pdf-action .btn-mapa-primary { width: 100%; justify-content: center; }
+    .close-btn { top: 12px; right: 12px; }
 }

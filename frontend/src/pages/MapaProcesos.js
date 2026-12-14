@@ -1,7 +1,10 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import mapaService from '../services/api/mapa.service';
-import { Settings, Image as ImageIcon, FileText, Upload, X, CheckCircle, AlertTriangle, Loader } from 'lucide-react';
+import {
+    Settings, Image as ImageIcon, FileText, Upload, X, CheckCircle,
+    AlertTriangle, Loader, ZoomIn, Download, ExternalLink
+} from 'lucide-react';
 import './MapaProcesos.css';
 import API_URL from '../config';
 
@@ -29,6 +32,7 @@ function MapaProcesos() {
     });
     const [loading, setLoading] = useState(true);
     const [showMap, setShowMap] = useState(false);
+    const [imgError, setImgError] = useState(false);
 
     // Admin modal state
     const [showAdminModal, setShowAdminModal] = useState(false);
@@ -59,6 +63,14 @@ function MapaProcesos() {
     useEffect(() => {
         loadMapa();
     }, [loadMapa]);
+
+    // Cerrar el visor ampliado con la tecla Escape
+    useEffect(() => {
+        if (!showMap) return;
+        const onKey = (e) => { if (e.key === 'Escape') setShowMap(false); };
+        document.addEventListener('keydown', onKey);
+        return () => document.removeEventListener('keydown', onKey);
+    }, [showMap]);
 
     const openAdminModal = () => {
         setForm({
@@ -117,9 +129,10 @@ function MapaProcesos() {
 
     const MAPA_IMAGEN_SRC = resolveAssetUrl(mapa.imagen_url);
     const MAPA_PDF_SRC = resolveAssetUrl(mapa.pdf_url);
+    const tieneImagen = !!MAPA_IMAGEN_SRC && !imgError;
 
     return (
-        <div className="generic-page">
+        <div className="mapa-page">
             {toast && (
                 <div className={`mapa-toast ${toast.type}`}>
                     {toast.type === 'success' ? <CheckCircle size={18} /> : <AlertTriangle size={18} />}
@@ -127,8 +140,9 @@ function MapaProcesos() {
                 </div>
             )}
 
-            <div className="mapa-header-bar">
-                <div>
+            {/* Encabezado */}
+            <header className="mapa-hero">
+                <div className="mapa-hero-text">
                     <h1>{mapa.titulo}</h1>
                     <p>{mapa.subtitulo}</p>
                 </div>
@@ -137,53 +151,119 @@ function MapaProcesos() {
                         <Settings size={17} /> Configurar Mapa y PDF
                     </button>
                 )}
-            </div>
+            </header>
 
             {loading ? (
-                <div style={{ textAlign: 'center', padding: '40px', color: '#546e9a' }}>
-                    <Loader size={28} style={{ animation: 'spin 1s linear infinite' }} /> Cargando mapa de procesos...
+                <div className="mapa-loading">
+                    <Loader size={28} className="mapa-spin" /> Cargando mapa de procesos…
                 </div>
             ) : (
-                <div className="content-grid">
-                    <div className="content-card">
-                        <h3>{mapa.titulo_mapa}</h3>
-                        <p>{mapa.descripcion_mapa}</p>
-                        <button className="btn-action" onClick={() => setShowMap(true)}>Abrir Mapa</button>
-                    </div>
-
-                    <div className="content-card">
-                        <h3>{mapa.titulo_pdf}</h3>
-                        <p>{mapa.descripcion_pdf}</p>
-                        {MAPA_PDF_SRC ? (
-                            <a
-                                href={MAPA_PDF_SRC}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="btn-action"
-                                style={{ display: 'inline-block', textDecoration: 'none', textAlign: 'center' }}
-                            >
-                                Descargar PDF
-                            </a>
-                        ) : (
-                            <span style={{ color: '#888', fontSize: '0.9rem' }}>Sin archivo PDF configurado</span>
+                <>
+                    {/* Visor del mapa (imagen grande en la página) */}
+                    <section className="mapa-viewer-card">
+                        <div className="mapa-viewer-head">
+                            <div className="mapa-viewer-title">
+                                <span className="mapa-viewer-badge"><ImageIcon size={16} /></span>
+                                <h3>{mapa.titulo_mapa}</h3>
+                            </div>
+                            <div className="mapa-viewer-actions">
+                                {tieneImagen && (
+                                    <button className="btn-mapa-ghost" onClick={() => setShowMap(true)}>
+                                        <ZoomIn size={16} /> Ampliar
+                                    </button>
+                                )}
+                                {MAPA_PDF_SRC && (
+                                    <a
+                                        className="btn-mapa-ghost"
+                                        href={MAPA_PDF_SRC}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                    >
+                                        <ExternalLink size={16} /> Ver PDF
+                                    </a>
+                                )}
+                            </div>
+                        </div>
+                        {mapa.descripcion_mapa && (
+                            <p className="mapa-viewer-desc">{mapa.descripcion_mapa}</p>
                         )}
-                    </div>
-                </div>
+
+                        {tieneImagen ? (
+                            <button
+                                type="button"
+                                className="mapa-image-frame"
+                                onClick={() => setShowMap(true)}
+                                title="Clic para ampliar"
+                            >
+                                <img
+                                    src={MAPA_IMAGEN_SRC}
+                                    alt={mapa.titulo_mapa || 'Mapa de Procesos'}
+                                    onError={() => setImgError(true)}
+                                />
+                                <span className="mapa-image-zoom-hint">
+                                    <ZoomIn size={15} /> Clic para ampliar
+                                </span>
+                            </button>
+                        ) : (
+                            <div className="mapa-image-empty">
+                                <ImageIcon size={40} />
+                                <p>No hay imagen del mapa configurada.</p>
+                                {canEdit && (
+                                    <button className="btn-mapa-ghost" onClick={openAdminModal}>
+                                        <Upload size={16} /> Subir imagen
+                                    </button>
+                                )}
+                            </div>
+                        )}
+                    </section>
+
+                    {/* Tarjeta de caracterización (PDF) */}
+                    <section className="mapa-pdf-card">
+                        <div className="mapa-pdf-icon"><FileText size={26} /></div>
+                        <div className="mapa-pdf-body">
+                            <h3>{mapa.titulo_pdf}</h3>
+                            <p>{mapa.descripcion_pdf}</p>
+                        </div>
+                        <div className="mapa-pdf-action">
+                            {MAPA_PDF_SRC ? (
+                                <a
+                                    className="btn-mapa-primary"
+                                    href={MAPA_PDF_SRC}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    download
+                                >
+                                    <Download size={16} /> Descargar PDF
+                                </a>
+                            ) : (
+                                <span className="mapa-muted">Sin archivo PDF configurado</span>
+                            )}
+                        </div>
+                    </section>
+                </>
             )}
 
-            {/* Modal de Visualización del Mapa */}
+            {/* Visor ampliado (lightbox) */}
             {showMap && (
-                <div className="modal-overlay" onClick={() => setShowMap(false)}>
-                    <div className="modal-content" onClick={e => e.stopPropagation()}>
-                        <button className="close-btn" onClick={() => setShowMap(false)}>&times;</button>
+                <div className="modal-overlay mapa-lightbox" onClick={() => setShowMap(false)}>
+                    <button className="close-btn" onClick={() => setShowMap(false)} aria-label="Cerrar">&times;</button>
+                    <div className="mapa-lightbox-inner" onClick={e => e.stopPropagation()}>
                         <img
                             src={MAPA_IMAGEN_SRC}
                             alt={mapa.titulo_mapa || 'Mapa de Procesos'}
-                            onError={(e) => {
-                                e.target.onerror = null;
-                                e.target.src = 'https://via.placeholder.com/800x600?text=Imagen+no+encontrada';
-                            }}
+                            onError={() => setImgError(true)}
                         />
+                        {MAPA_PDF_SRC && (
+                            <a
+                                className="mapa-lightbox-download"
+                                href={MAPA_PDF_SRC}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                download
+                            >
+                                <Download size={15} /> Descargar caracterización (PDF)
+                            </a>
+                        )}
                     </div>
                 </div>
             )}
