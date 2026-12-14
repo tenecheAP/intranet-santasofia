@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import './DynamicPage.css';
 import API_URL from '../config';
+import BlockRenderer from '../components/blocks/BlockRenderer';
 
 const resolveMediaUrl = (url) => {
     if (!url) return '';
@@ -180,10 +181,14 @@ const DynamicPage = ({ defaultSlug, fallbackTitle }) => {
 
             {/* Cuerpo de Contenido */}
             <article className="dynamic-body">
-                <div 
-                    className="dynamic-rich-text"
-                    dangerouslySetInnerHTML={{ __html: page.contenido }}
-                />
+                {Array.isArray(page.bloques) && page.bloques.length > 0 ? (
+                    <BlockRenderer bloques={page.bloques} />
+                ) : (
+                    <div
+                        className="dynamic-rich-text"
+                        dangerouslySetInnerHTML={{ __html: page.contenido }}
+                    />
+                )}
 
                 {/* Sección de Documentos Adjuntos y Descargables */}
                 {adjuntos && adjuntos.length > 0 && (
