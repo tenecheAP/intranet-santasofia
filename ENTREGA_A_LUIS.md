@@ -1,6 +1,6 @@
 # Intranet Santa Sofía — Entrega para Despliegue
 
-**Para:** Ing. Luis Fernando — Infraestructura / DevOps
+**Para:** Ing. Luis Fernando — Infraestructura
 **Sistema:** Nueva Intranet Institucional
 **Repositorio:** https://github.com/tenecheAP/intranet-santasofia
 
@@ -22,16 +22,14 @@ solo al arrancar; PostgreSQL puede iniciar vacío.
 ## Variables de entorno
 
 Se entregan en `.env.production`. Se leen en tiempo de ejecución: para cambiarlas basta
-reiniciar el contenedor/pod, sin recompilar las imágenes.
+reiniciar el contenedor, sin recompilar las imágenes.
 
 | Variable | Descripción |
 | :--- | :--- |
 | `NODE_ENV, PORT, DB_HOST, DB_PORT, DB_NAME, SERVER_IP` | Configuración del backend. |
 | `API_URL` | URL del backend vista por el navegador (se aplica en runtime, sin recompilar). |
 | `CORS_ORIGINS` | Orígenes autorizados, separados por comas; incluir el del frontend. No usar `*`. |
-| `POSTGRES_PASSWORD, DB_PASSWORD, JWT_SECRET, INITIAL_ADMIN_PASSWORD` | Credenciales (van en Secret). |
-
-Manifiestos YAML de referencia en `ENTREGA_PRODUCCION_KUBERNETES.md`.
+| `POSTGRES_PASSWORD, DB_PASSWORD, JWT_SECRET, INITIAL_ADMIN_PASSWORD` | Credenciales del sistema. |
 
 ---
 

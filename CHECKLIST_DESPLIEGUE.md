@@ -1,8 +1,7 @@
 # Checklist de Despliegue — Intranet Santa Sofía
 
-Marca cada punto antes de dar el despliegue por terminado. Cubre Docker Compose
-y Kubernetes. Los datos concretos (imágenes, puertos, variables) están en
-`ENTREGA_A_LUIS.md`.
+Marca cada punto antes de dar el despliegue por terminado. Todo es con Docker
+(motrora se entrega solo imágenes + Docker Compose).
 
 ---
 
@@ -12,33 +11,26 @@ y Kubernetes. Los datos concretos (imágenes, puertos, variables) están en
 - [ ] Imágenes publicadas en Docker Hub con tag de versión fijo (no solo `latest`):
       `webmasterss/intranet-backend:<tag>` y `webmasterss/intranet-frontend:<tag>`.
 - [ ] Confirmado el tag que se va a desplegar (anotarlo aquí: `__________`).
-- [ ] Archivo de secretos reales (`.env.production`) disponible y entregado por canal seguro.
+- [ ] Archivo `.env.production` (con los secretos reales) disponible y entregado por canal seguro.
 - [ ] Valores definidos: `SERVER_IP`, `API_URL`, `CORS_ORIGINS` (con la URL real del frontend).
 - [ ] Definida la IP/host con la que los usuarios abrirán la intranet.
 - [ ] Definido dónde persisten los datos: `/app/uploads` (backend) y `/var/lib/postgresql/data` (DB).
-- [ ] (K8s) Definido el Ingress/host y si habrá TLS.
 
-## B. Configuración en el servidor / cluster
+## B. Configuración (.env)
 
-- [ ] `Secret` creado con: `POSTGRES_PASSWORD`, `DB_PASSWORD`, `JWT_SECRET` (32+ caracteres),
-      `INITIAL_ADMIN_PASSWORD`, `POSTGRES_USER`, `DB_USER`.
-- [ ] `ConfigMap` creado con: `NODE_ENV=production`, `PORT=3001`, `DB_HOST`, `DB_PORT=5432`,
+- [ ] Variables presentes: `NODE_ENV=production`, `PORT=3001`, `DB_HOST`, `DB_PORT=5432`,
       `DB_NAME=intranet_db`, `SERVER_IP`, `API_URL`, `CORS_ORIGINS`.
-- [ ] El frontend recibe `API_URL` apuntando al backend correcto (runtime; sin recompilar).
+- [ ] Credenciales con valores reales: `POSTGRES_PASSWORD`, `DB_PASSWORD`, `JWT_SECRET` (32+ caracteres),
+      `INITIAL_ADMIN_PASSWORD`, y los usuarios.
+- [ ] `API_URL` apunta al backend correcto (runtime; sin recompilar).
+- [ ] `CORS_ORIGINS` incluye el origen del frontend (no usar `*`).
 - [ ] El backend corre con `NODE_ENV=production` (así el CORS queda estricto).
-- [ ] Volúmenes persistentes montados (PVC/NFS), no carpetas efímeras del contenedor.
-- [ ] La base de datos NO publica el puerto 5432 al exterior.
 
 ## C. Despliegue
 
-### Docker Compose
 - [ ] `docker compose -f docker-compose.prod.yml up -d`.
-- [ ] `.env` (o variables) presente con los valores de producción.
-
-### Kubernetes
-- [ ] Aplicar `Secret`, `ConfigMap`, Deployments y Services del anexo.
-- [ ] Backend con `readinessProbe` en `GET /health` (que espere a 200 antes de exponer tráfico).
-- [ ] Frontend con `API_URL` inyectada por variable de entorno.
+- [ ] Volúmenes persistentes montados (no carpetas efímeras del contenedor).
+- [ ] La base de datos NO publica el puerto 5432 al exterior.
 
 ## D. Verificación después del despliegue
 
@@ -62,7 +54,7 @@ y Kubernetes. Los datos concretos (imágenes, puertos, variables) están en
       `docker compose exec -T db pg_dump -U user_intranet intranet_db | gzip > backup-db-$(date +%Y-%m-%d).sql.gz`.
 - [ ] Programar backup automático (cron en Linux / Task Scheduler en Windows).
 - [ ] Probar una restauración en un entorno de prueba (ver `docs/BACKUP.md`).
-- [ ] Documentado el procedimiento de rollback: volver a desplegar la imagen del tag anterior
+- [ ] Documentado el rollback: volver a desplegar la imagen del tag anterior
       (`webmasterss/intranet-backend:<tag_anterior>`).
 
 ## G. Cierre
