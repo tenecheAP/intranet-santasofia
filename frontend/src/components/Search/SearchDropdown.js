@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Search, X, Loader, FileText, Newspaper, FileDown, Phone, Monitor, ArrowRight } from 'lucide-react';
 import searchService from '../../services/api/search.service';
@@ -25,18 +25,53 @@ function buildUrl(result) {
     }
 }
 
+function esExterno(url) {
+    return url.startsWith('http') || url.startsWith('/uploads');
+}
+
 export default function SearchDropdown() {
     const [query, setQuery] = useState('');
-    const [results, setResults] = useState([]);
     const [grouped, setGrouped] = useState({});
     const [loading, setLoading] = useState(false);
     const [open, setOpen] = useState(false);
     const [total, setTotal] = useState(0);
+    const [activeIndex, setActiveIndex] = useState(-1);
 
     const navigate = useNavigate();
     const wrapperRef = useRef(null);
     const inputRef   = useRef(null);
     const debounceRef = useRef(null);
+
+    // Lista plana en el MISMO orden en que se dibujan los grupos (para ↑/↓ + Enter)
+    const flat = useMemo(() => {
+        const arr = [];
+        Object.entries(grouped).forEach(([, items]) => items.forEach((it) => arr.push(it)));
+        return arr;
+    }, [grouped]);
+
+    // Al cambiar los resultados, reinicia la selección de teclado
+    useEffect(() => { setActiveIndex(-1); }, [flat]);
+
+    // Mantiene visible el elemento activo al navegar con flechas
+    useEffect(() => {
+        if (activeIndex < 0) return;
+        const el = document.getElementById(`search-item-${activeIndex}`);
+        if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+    }, [activeIndex]);
+
+    /* ---- Atajo global: Ctrl+K / Cmd+K abre y enfoca la búsqueda ---- */
+    useEffect(() => {
+        const onKey = (e) => {
+            if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
+                e.preventDefault();
+                inputRef.current?.focus();
+                inputRef.current?.select();
+                if (query.trim().length >= 2) setOpen(true);
+            }
+        };
+        document.addEventListener('keydown', onKey);
+        return () => document.removeEventListener('keydown', onKey);
+    }, [query]);
 
     /* ---- Cierra al clic externo ---- */
     useEffect(() => {
@@ -52,17 +87,16 @@ export default function SearchDropdown() {
     /* ---- Búsqueda con debounce ---- */
     const doSearch = useCallback(async (q) => {
         if (!q || q.length < 3) {
-            setResults([]); setGrouped({}); setTotal(0); setOpen(false);
+            setGrouped({}); setTotal(0); setOpen(false);
             return;
         }
         setLoading(true); setOpen(true);
         try {
             const data = await searchService.globalSearch(q, 4);
-            setResults(data.results || []);
             setGrouped(data.grouped || {});
             setTotal(data.total || 0);
         } catch {
-            setResults([]); setGrouped({}); setTotal(0);
+            setGrouped({}); setTotal(0);
         } finally {
             setLoading(false);
         }
@@ -75,26 +109,59 @@ export default function SearchDropdown() {
         debounceRef.current = setTimeout(() => doSearch(val), 350);
     };
 
-    /* ---- Enter → ir a página de resultados ---- */
-    const handleKeyDown = (e) => {
-        if (e.key === 'Enter' && query.trim().length >= 2) {
-            setOpen(false);
-            navigate(`/buscar?q=${encodeURIComponent(query.trim())}`);
+    /* ---- Abre un resultado concreto (interno o externo) ---- */
+    const abrirResultado = useCallback((result) => {
+        const url = buildUrl(result);
+        setOpen(false);
+        if (esExterno(url)) {
+            window.open(url, url.startsWith('http') ? '_blank' : '_self', 'noopener,noreferrer');
+        } else {
+            navigate(url);
         }
-        if (e.key === 'Escape') { setOpen(false); setQuery(''); }
+    }, [navigate]);
+
+    const irATodosLosResultados = useCallback(() => {
+        const q = query.trim();
+        if (q.length >= 2) {
+            setOpen(false);
+            navigate(`/buscar?q=${encodeURIComponent(q)}`);
+        }
+    }, [navigate, query]);
+
+    /* ---- Teclado: flechas navegan, Enter abre, Escape cierra ---- */
+    const handleKeyDown = (e) => {
+        if (e.key === 'ArrowDown' && flat.length > 0) {
+            e.preventDefault();
+            setActiveIndex((i) => Math.min(i + 1, flat.length - 1));
+            return;
+        }
+        if (e.key === 'ArrowUp' && flat.length > 0) {
+            e.preventDefault();
+            setActiveIndex((i) => Math.max(i - 1, 0));
+            return;
+        }
+        if (e.key === 'Enter') {
+            if (activeIndex >= 0 && flat[activeIndex]) {
+                e.preventDefault();
+                abrirResultado(flat[activeIndex]);
+            } else if (query.trim().length >= 2) {
+                irATodosLosResultados();
+            }
+            return;
+        }
+        if (e.key === 'Escape') {
+            setOpen(false);
+            setQuery('');
+            inputRef.current?.blur();
+        }
     };
 
     const clear = () => {
-        setQuery(''); setResults([]); setGrouped({}); setTotal(0); setOpen(false);
+        setQuery(''); setGrouped({}); setTotal(0); setOpen(false);
         inputRef.current?.focus();
     };
 
-    const goToResults = () => {
-        if (query.trim().length >= 2) {
-            setOpen(false);
-            navigate(`/buscar?q=${encodeURIComponent(query.trim())}`);
-        }
-    };
+    const mostrarPanel = open && query.trim().length >= 2;
 
     /* ============================================================
        Render
@@ -112,18 +179,20 @@ export default function SearchDropdown() {
                     value={query}
                     onChange={handleChange}
                     onKeyDown={handleKeyDown}
-                    onFocus={() => { if (results.length > 0) setOpen(true); }}
+                    onFocus={() => { if (query.trim().length >= 2) setOpen(true); }}
                     autoComplete="off"
                 />
-                {query && (
+                {query ? (
                     <button className="search-global-clear" onClick={clear} title="Limpiar">
                         <X size={14} />
                     </button>
+                ) : (
+                    <kbd className="search-global-kbd" title="Atajo de búsqueda">Ctrl K</kbd>
                 )}
             </div>
 
             {/* Dropdown */}
-            {open && (
+            {mostrarPanel && (
                 <div className="search-dropdown-panel">
                     {/* Header */}
                     <div className="search-dropdown-header">
@@ -149,60 +218,69 @@ export default function SearchDropdown() {
                     {/* Resultados agrupados */}
                     {!loading && total > 0 && (
                         <>
-                            {Object.entries(grouped).map(([type, items]) => {
-                                const meta = TYPE_ICON[type] || TYPE_ICON.pagina;
-                                const Icon = meta.icon;
-                                return (
-                                    <div key={type}>
-                                        <div className="search-group-label">
-                                            <Icon size={12} /> {meta.label}
-                                        </div>
-                                        {items.map((item, i) => {
-                                            const url = buildUrl(item);
-                                            const isExternal = url.startsWith('http') || url.startsWith('/uploads');
-                                            const ItemIcon = meta.icon;
-                                            const content = (
-                                                <>
-                                                    <div className={`search-result-icon ${meta.cls}`}>
-                                                        <ItemIcon size={16} />
-                                                    </div>
-                                                    <div className="search-result-body">
-                                                        <div className="search-result-title">{item.titulo}</div>
-                                                        {item.descripcion && (
-                                                            <div className="search-result-desc">{item.descripcion}</div>
-                                                        )}
-                                                        {item.categoria && (
-                                                            <span className="search-result-cat">{item.categoria}</span>
-                                                        )}
-                                                    </div>
-                                                </>
-                                            );
+                            {(() => {
+                                let idx = -1; // contador global para alinear con la lista plana
+                                return Object.entries(grouped).map(([type, items]) => {
+                                    const meta = TYPE_ICON[type] || TYPE_ICON.pagina;
+                                    const Icon = meta.icon;
+                                    return (
+                                        <div key={type}>
+                                            <div className="search-group-label">
+                                                <Icon size={12} /> {meta.label}
+                                            </div>
+                                            {items.map((item) => {
+                                                idx += 1;
+                                                const myIndex = idx;
+                                                const url = buildUrl(item);
+                                                const externo = esExterno(url);
+                                                const content = (
+                                                    <>
+                                                        <div className={`search-result-icon ${meta.cls}`}>
+                                                            <Icon size={16} />
+                                                        </div>
+                                                        <div className="search-result-body">
+                                                            <div className="search-result-title">{item.titulo}</div>
+                                                            {item.descripcion && (
+                                                                <div className="search-result-desc">{item.descripcion}</div>
+                                                            )}
+                                                            {item.categoria && (
+                                                                <span className="search-result-cat">{item.categoria}</span>
+                                                            )}
+                                                        </div>
+                                                    </>
+                                                );
+                                                const cls = `search-result-item${activeIndex === myIndex ? ' active' : ''}`;
 
-                                            return isExternal ? (
-                                                <a
-                                                    key={i}
-                                                    href={url}
-                                                    target={url.startsWith('http') ? '_blank' : '_self'}
-                                                    rel="noopener noreferrer"
-                                                    className="search-result-item"
-                                                    onClick={() => setOpen(false)}
-                                                >
-                                                    {content}
-                                                </a>
-                                            ) : (
-                                                <Link
-                                                    key={i}
-                                                    to={url}
-                                                    className="search-result-item"
-                                                    onClick={() => setOpen(false)}
-                                                >
-                                                    {content}
-                                                </Link>
-                                            );
-                                        })}
-                                    </div>
-                                );
-                            })}
+                                                return externo ? (
+                                                    <a
+                                                        key={myIndex}
+                                                        id={`search-item-${myIndex}`}
+                                                        href={url}
+                                                        target={url.startsWith('http') ? '_blank' : '_self'}
+                                                        rel="noopener noreferrer"
+                                                        className={cls}
+                                                        onMouseEnter={() => setActiveIndex(myIndex)}
+                                                        onClick={() => setOpen(false)}
+                                                    >
+                                                        {content}
+                                                    </a>
+                                                ) : (
+                                                    <Link
+                                                        key={myIndex}
+                                                        id={`search-item-${myIndex}`}
+                                                        to={url}
+                                                        className={cls}
+                                                        onMouseEnter={() => setActiveIndex(myIndex)}
+                                                        onClick={() => setOpen(false)}
+                                                    >
+                                                        {content}
+                                                    </Link>
+                                                );
+                                            })}
+                                        </div>
+                                    );
+                                });
+                            })()}
                         </>
                     )}
 
@@ -210,7 +288,7 @@ export default function SearchDropdown() {
                     {!loading && total > 0 && (
                         <div className="search-dropdown-footer">
                             <button
-                                onClick={goToResults}
+                                onClick={irATodosLosResultados}
                                 style={{
                                     background: 'none', border: 'none', cursor: 'pointer',
                                     display: 'inline-flex', alignItems: 'center', gap: 5,
@@ -221,9 +299,17 @@ export default function SearchDropdown() {
                             </button>
                         </div>
                     )}
+
+                    {/* Pista de teclado */}
+                    {!loading && total > 0 && (
+                        <div className="search-dropdown-hint">
+                            <span><kbd>↑</kbd><kbd>↓</kbd> navegar</span>
+                            <span><kbd>Enter</kbd> abrir</span>
+                            <span><kbd>Esc</kbd> cerrar</span>
+                        </div>
+                    )}
                 </div>
             )}
         </div>
     );
 }
-

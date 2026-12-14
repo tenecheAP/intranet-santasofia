@@ -199,3 +199,54 @@
   .search-dropdown-panel { width: 320px; right: -60px; }
 }
 
+/* Hint de atajo dentro del input */
+.search-global-kbd {
+  flex-shrink: 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: .03em;
+  color: rgba(255,255,255,0.85);
+  background: rgba(255,255,255,0.18);
+  border: 1px solid rgba(255,255,255,0.35);
+  border-radius: 6px;
+  padding: 1px 6px;
+  line-height: 1.4;
+  user-select: none;
+}
+
+/* Elemento resaltado por teclado (↑/↓) */
+.search-result-item.active {
+  background: #e8eeff;
+  box-shadow: inset 3px 0 0 #0056b3;
+}
+
+/* Barra de pistas de teclado */
+.search-dropdown-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 7px 16px;
+  background: #fff;
+  border-top: 1px solid #eef0f8;
+  font-size: 0.68rem;
+  color: #8a97b5;
+}
+
+.search-dropdown-hint kbd {
+  display: inline-block;
+  min-width: 16px;
+  text-align: center;
+  font-family: inherit;
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #1a2744;
+  background: #f0f3fa;
+  border: 1px solid #d6ddec;
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  padding: 0 4px;
+  margin-right: 3px;
+}
+
+
