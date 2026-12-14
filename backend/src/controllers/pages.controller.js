@@ -1,6 +1,16 @@
 const pool = require('../db/pool');
 const path = require('path');
 const fs = require('fs');
+const { validateBloques } = require('../utils/bloques');
+
+// Parsea y valida el campo 'bloques' (acepta JSON string o array).
+function parseBloques(raw) {
+    let val = raw;
+    if (typeof raw === 'string') {
+        try { val = JSON.parse(raw); } catch { return { ok: false, bloques: [], errors: ['bloques no es JSON válido'] }; }
+    }
+    return validateBloques(val);
+}
 
 /**
  * Función auxiliar para normalizar y generar slugs limpios
@@ -111,10 +121,15 @@ function formatBytes(bytes) {
  * Crear nueva página o artículo
  */
 const createPage = async (req, res) => {
-    const { titulo, subtitulo, seccion, contenido, slug, publicado, destacado, orden, adjuntos } = req.body;
+    const { titulo, subtitulo, seccion, contenido, slug, publicado, destacado, orden, adjuntos, bloques } = req.body;
 
-    if (!titulo || !seccion || !contenido) {
-        return res.status(400).json({ error: 'Título, sección y contenido son obligatorios' });
+    const parsedBloques = parseBloques(bloques);
+    if (!parsedBloques.ok) {
+        return res.status(400).json({ error: 'Bloques inválidos: ' + parsedBloques.errors.join(' ') });
+    }
+
+    if (!titulo || !seccion || (!contenido && parsedBloques.bloques.length === 0)) {
+        return res.status(400).json({ error: 'Título, sección y contenido (o al menos un bloque) son obligatorios' });
     }
 
     // Generar o sanitizar slug
@@ -159,10 +174,10 @@ const createPage = async (req, res) => {
         const autorId = req.user ? req.user.id : null;
 
         const result = await pool.query(
-            `INSERT INTO paginas (slug, titulo, subtitulo, seccion, contenido, imagen_portada, adjuntos, publicado, destacado, orden, autor_id)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+            `INSERT INTO paginas (slug, titulo, subtitulo, seccion, contenido, imagen_portada, adjuntos, bloques, publicado, destacado, orden, autor_id)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
              RETURNING *`,
-            [finalSlug, titulo.trim(), subtitulo ? subtitulo.trim() : null, seccion.toLowerCase(), contenido, imagen_portada, JSON.stringify(parsedAdjuntos), isPublicado, isDestacado, pageOrden, autorId]
+            [finalSlug, titulo.trim(), subtitulo ? subtitulo.trim() : null, seccion.toLowerCase(), contenido || '', imagen_portada, JSON.stringify(parsedAdjuntos), JSON.stringify(parsedBloques.bloques), isPublicado, isDestacado, pageOrden, autorId]
         );
 
         res.status(201).json(result.rows[0]);
@@ -177,7 +192,7 @@ const createPage = async (req, res) => {
  */
 const updatePage = async (req, res) => {
     const id = parseInt(req.params.id, 10);
-    const { titulo, subtitulo, seccion, contenido, slug, publicado, destacado, orden, adjuntos } = req.body;
+    const { titulo, subtitulo, seccion, contenido, slug, publicado, destacado, orden, adjuntos, bloques } = req.body;
 
     try {
         const current = await pool.query('SELECT * FROM paginas WHERE id = $1', [id]);
@@ -222,6 +237,15 @@ const updatePage = async (req, res) => {
             parsedAdjuntos = [...parsedAdjuntos, ...uploadedAdjuntos];
         }
 
+        let newBloques = Array.isArray(page.bloques) ? page.bloques : [];
+        if (bloques !== undefined) {
+            const parsed = parseBloques(bloques);
+            if (!parsed.ok) {
+                return res.status(400).json({ error: 'Bloques inválidos: ' + parsed.errors.join(' ') });
+            }
+            newBloques = parsed.bloques;
+        }
+
         const newTitulo = titulo !== undefined ? titulo.trim() : page.titulo;
         const newSubtitulo = subtitulo !== undefined ? (subtitulo ? subtitulo.trim() : null) : page.subtitulo;
         const newSeccion = seccion !== undefined ? seccion.toLowerCase() : page.seccion;
@@ -233,10 +257,10 @@ const updatePage = async (req, res) => {
         const result = await pool.query(
             `UPDATE paginas 
              SET slug = $1, titulo = $2, subtitulo = $3, seccion = $4, contenido = $5, 
-                 imagen_portada = $6, adjuntos = $7, publicado = $8, destacado = $9, orden = $10, updated_at = CURRENT_TIMESTAMP
-             WHERE id = $11
+                 imagen_portada = $6, adjuntos = $7, bloques = $8, publicado = $9, destacado = $10, orden = $11, updated_at = CURRENT_TIMESTAMP
+             WHERE id = $12
              RETURNING *`,
-            [finalSlug, newTitulo, newSubtitulo, newSeccion, newContenido, imagen_portada, JSON.stringify(parsedAdjuntos), isPublicado, isDestacado, newOrden, id]
+            [finalSlug, newTitulo, newSubtitulo, newSeccion, newContenido, imagen_portada, JSON.stringify(parsedAdjuntos), JSON.stringify(newBloques), isPublicado, isDestacado, newOrden, id]
         );
 
         res.json(result.rows[0]);

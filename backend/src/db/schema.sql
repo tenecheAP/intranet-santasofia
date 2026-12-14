@@ -125,6 +125,7 @@ CREATE TABLE IF NOT EXISTS paginas (
     contenido TEXT NOT NULL,
     imagen_portada VARCHAR(500),
     adjuntos JSONB DEFAULT '[]',
+    bloques JSONB DEFAULT '[]',
     publicado BOOLEAN DEFAULT TRUE,
     destacado BOOLEAN DEFAULT FALSE,
     orden INTEGER DEFAULT 0,

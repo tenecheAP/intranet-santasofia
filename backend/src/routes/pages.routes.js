@@ -42,4 +42,14 @@ router.put('/:id', verifyToken, requirePermission('paginas'), pageUploads, pages
 router.patch('/:id/toggle-status', verifyToken, requirePermission('paginas'), pagesController.toggleStatus);
 router.delete('/:id', verifyToken, requirePermission('paginas'), pagesController.deletePage);
 
+// Subida de imágenes para el editor de bloques (devuelve la URL del archivo)
+router.post('/upload-media', verifyToken, requirePermission('paginas'), upload.single('file'), (req, res) => {
+    if (!req.file) return res.status(400).json({ error: 'No se recibió ningún archivo.' });
+    res.status(201).json({
+        url: `/uploads/pages/${req.file.filename}`,
+        nombre: req.file.originalname,
+        peso: req.file.size
+    });
+});
+
 module.exports = router;

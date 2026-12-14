@@ -243,6 +243,7 @@ async function initDb(maxRetries = 10, delayMs = 3000) {
                         contenido TEXT NOT NULL,
                         imagen_portada VARCHAR(500),
                         adjuntos JSONB DEFAULT '[]',
+                        bloques JSONB DEFAULT '[]',
                         publicado BOOLEAN DEFAULT TRUE,
                         destacado BOOLEAN DEFAULT FALSE,
                         orden INTEGER DEFAULT 0,
@@ -255,6 +256,9 @@ async function initDb(maxRetries = 10, delayMs = 3000) {
                     CREATE INDEX IF NOT EXISTS idx_paginas_seccion ON paginas(seccion);
                     CREATE INDEX IF NOT EXISTS idx_paginas_publicado ON paginas(publicado);
                 `);
+
+                // Columna para el editor de bloques (aplica también a BD ya existentes)
+                await client.query("ALTER TABLE paginas ADD COLUMN IF NOT EXISTS bloques JSONB DEFAULT '[]'");
 
                 const pagesCount = await client.query('SELECT COUNT(*) FROM paginas');
                 if (parseInt(pagesCount.rows[0].count, 10) === 0) {
