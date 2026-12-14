@@ -27,12 +27,16 @@ app.use(helmet({
     crossOriginResourcePolicy: { policy: "cross-origin" }
 }));
 
-// --- CORS restringido ---------------------------------------------------
-// Origenes permitidos: se toman de la variable de entorno CORS_ORIGINS
-// (lista separada por comas). Si no se define, se permite solo el entorno
-// de desarrollo local y la IP del servidor (SERVER_IP) para no romper.
-// Las peticiones sin cabecera Origin (curl, healthchecks, server-to-server)
-// se permiten siempre.
+// --- CORS -----------------------------------------------------------------
+// En PRODUCCION solo se permiten los origenes de la lista blanca CORS_ORIGINS
+// (o, si no se define, localhost + la IP de SERVER_IP). Un origen no permitido
+// recibe 403.
+// En DESARROLLO (NODE_ENV != 'production') se permite cualquier origen, para no
+// depender de la IP/puerto de cada máquina al programar.
+// Las peticiones sin cabecera Origin (curl, healthchecks, server-to-server) se
+// permiten siempre.
+const isProduction = process.env.NODE_ENV === 'production';
+
 const corsOriginsEnv = (process.env.CORS_ORIGINS || '')
     .split(',')
     .map((o) => o.trim())
@@ -53,7 +57,11 @@ const allowedOrigins = corsOriginsEnv.length > 0 ? corsOriginsEnv : defaultOrigi
 
 app.use(cors({
     origin(origin, callback) {
+        // Sin Origin (curl, healthchecks, server-to-server): siempre permitido.
         if (!origin) return callback(null, true);
+        // Desarrollo: permisivo (cualquier origen).
+        if (!isProduction) return callback(null, true);
+        // Producción: solo lista blanca.
         if (allowedOrigins.includes(origin)) return callback(null, true);
         const err = new Error(`Origen no permitido por CORS: ${origin}`);
         err.status = 403;

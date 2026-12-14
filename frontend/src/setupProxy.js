@@ -5,7 +5,9 @@ module.exports = function (app) {
   const apiUrl = 'http://api:3001';
 
   app.use(
-    ['/auth', '/users', '/news', '/health', '/uploads', '/documents', '/sliders', '/notifications', '/sistemas', '/categories', '/analytics', '/db'],
+    ['/auth', '/users', '/pages', '/search', '/mapa', '/directory', '/slider', '/news',
+     '/documents', '/categories', '/db', '/analytics', '/notifications', '/sistemas',
+     '/health', '/uploads'],
     createProxyMiddleware({
       target: apiUrl,
       changeOrigin: true,
