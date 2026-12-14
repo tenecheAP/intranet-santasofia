@@ -1,26 +1,36 @@
 /* ===== Editor de bloques (admin) ===== */
-.blked { border: 1px solid #dbe3ee; border-radius: 10px; overflow: hidden; background: #fff; }
-.blked-toolbar { display: flex; gap: 10px; align-items: center; padding: 10px; background: #f5f8fc; border-bottom: 1px solid #e3eaf3; position: relative; }
-.blked-count { margin-left: auto; font-size: 0.82rem; color: #667; }
+.blked { border: 1px solid #dbe3ee; border-radius: 10px; background: #fff; color: #1f2d3d; }
+.blked-toolbar { display: flex; gap: 10px; align-items: center; padding: 10px; background: #f5f8fc; border-bottom: 1px solid #e3eaf3; }
+.blked-count { margin-left: auto; font-size: 0.82rem; color: #445; }
 
-.blked-btn { background: #eef2f8; border: 1px solid #cfd9e8; border-radius: 8px; padding: 7px 12px; cursor: pointer; font-size: 0.88rem; }
+.blked-btn { background: #eef2f8; border: 1px solid #cfd9e8; border-radius: 8px; padding: 7px 12px; cursor: pointer; font-size: 0.88rem; color: #1f2d3d; }
 .blked-btn:hover { background: #e3ebf6; }
 .blked-btn.primary { background: #0056b3; color: #fff; border-color: #0056b3; }
 .blked-btn.primary:hover { background: #004a99; }
 
-.blked-menu-wrap { position: relative; }
-.blked-menu { position: absolute; z-index: 50; top: 110%; left: 0; background: #fff; border: 1px solid #dbe3ee; border-radius: 10px; box-shadow: 0 8px 26px rgba(0,0,0,.15); padding: 6px; min-width: 240px; max-height: 340px; overflow: auto; }
-.blked-menu.wide { min-width: 340px; }
-.blked-menu-group { font-size: 0.72rem; text-transform: uppercase; color: #8895a8; padding: 8px 10px 4px; letter-spacing: .04em; }
-.blked-menu button { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; background: none; border: none; padding: 8px 10px; border-radius: 7px; cursor: pointer; font-size: 0.9rem; }
-.blked-menu button:hover { background: #eef4fb; }
 .blked-ico { width: 20px; text-align: center; display: inline-block; }
 
-.blked-tpl { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 10px; border-bottom: 1px solid #eef2f8; }
-.blked-tpl:last-child { border-bottom: none; }
-.blked-tpl-desc { display: block; font-size: 0.78rem; color: #667; }
-.blked-tpl-actions { display: flex; gap: 6px; }
-.blked-tpl-actions button { background: #eef2f8; border: 1px solid #cfd9e8; border-radius: 7px; padding: 5px 9px; cursor: pointer; font-size: 0.78rem; }
+/* Panel EN LÍNEA (no se recorta): Agregar bloque / Plantillas */
+.blked-panel { border-bottom: 1px solid #e3eaf3; background: #f8fbff; padding: 14px 16px; }
+.blked-panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.blked-panel-title { font-weight: 700; color: #12395e; font-size: 0.98rem; }
+.blked-panel-close { background: #eef2f8; border: 1px solid #cfd9e8; border-radius: 8px; padding: 6px 12px; cursor: pointer; font-size: 0.82rem; color: #1f2d3d; }
+.blked-panel-close:hover { background: #e3ebf6; }
+.blked-panel-subtitle { font-size: 0.74rem; text-transform: uppercase; letter-spacing: .04em; color: #5b6b82; font-weight: 700; margin: 10px 0 8px; }
+
+.blked-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.blked-chip { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #cfd9e8; border-radius: 8px; padding: 10px 12px; cursor: pointer; color: #1f2d3d; font-size: 0.88rem; text-align: left; }
+.blked-chip:hover { background: #eaf2fc; border-color: #9dc0e8; }
+
+.blked-tpl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.blked-tpl-card { background: #fff; border: 1px solid #cfd9e8; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+.blked-tpl-card strong { color: #12395e; font-size: 0.95rem; }
+.blked-tpl-desc { color: #556; font-size: 0.82rem; line-height: 1.35; min-height: 34px; }
+.blked-tpl-actions { display: flex; gap: 8px; margin-top: 6px; }
+.blked-tpl-actions button { flex: 1; background: #0056b3; color: #fff; border: none; border-radius: 7px; padding: 8px; cursor: pointer; font-size: 0.8rem; }
+.blked-tpl-actions button:hover { background: #004a99; }
+.blked-tpl-actions button + button { background: #eef2f8; color: #12395e; border: 1px solid #cfd9e8; }
+.blked-tpl-actions button + button:hover { background: #e3ebf6; }
 
 .blked-empty { padding: 26px; text-align: center; color: #667; }
 .blked-body { display: grid; grid-template-columns: 260px 1fr; gap: 0; }
@@ -29,7 +39,7 @@
 .blked-list { border-right: 1px solid #eef2f8; padding: 8px; max-height: 460px; overflow: auto; background: #fbfcfe; }
 .blked-item { display: flex; align-items: center; border: 1px solid transparent; border-radius: 8px; margin-bottom: 4px; }
 .blked-item.sel { border-color: #0056b3; background: #eef4fb; }
-.blked-item-main { flex: 1; display: flex; align-items: center; gap: 8px; background: none; border: none; padding: 9px 10px; text-align: left; cursor: pointer; font-size: 0.9rem; }
+.blked-item-main { flex: 1; display: flex; align-items: center; gap: 8px; background: none; border: none; padding: 9px 10px; text-align: left; cursor: pointer; font-size: 0.9rem; color: #1f2d3d; }
 .blked-item-actions { display: flex; }
 .blked-item-actions button { background: none; border: none; cursor: pointer; padding: 5px 6px; color: #556; border-radius: 5px; }
 .blked-item-actions button:hover { background: #e3ebf6; }

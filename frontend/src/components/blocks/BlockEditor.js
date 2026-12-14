@@ -57,43 +57,52 @@ export default function BlockEditor({ bloques = [], onChange, puedeHtml = false 
     return (
         <div className="blked">
             <div className="blked-toolbar">
-                <div className="blked-menu-wrap">
-                    <button type="button" className="blked-btn primary" onClick={() => { setMenuAdd(v => !v); setMenuTpl(false); }}>+ Agregar bloque</button>
-                    {menuAdd && (
-                        <div className="blked-menu">
-                            <div className="blked-menu-group">Básicos</div>
-                            {tiposDisponibles.filter(t => t.grupo === 'basico').map(t => (
-                                <button key={t.tipo} type="button" onClick={() => agregar(t.tipo)}><span className="blked-ico">{t.icono}</span>{t.nombre}</button>
-                            ))}
-                            <div className="blked-menu-group">Avanzados</div>
-                            {tiposDisponibles.filter(t => t.grupo === 'avanzado').map(t => (
-                                <button key={t.tipo} type="button" onClick={() => agregar(t.tipo)}><span className="blked-ico">{t.icono}</span>{t.nombre}</button>
-                            ))}
-                        </div>
-                    )}
-                </div>
-
-                <div className="blked-menu-wrap">
-                    <button type="button" className="blked-btn" onClick={() => { setMenuTpl(v => !v); setMenuAdd(false); }}>📋 Plantillas</button>
-                    {menuTpl && (
-                        <div className="blked-menu wide">
-                            {PLANTILLAS.map(t => (
-                                <div key={t.id} className="blked-tpl">
-                                    <div>
-                                        <strong>{t.nombre}</strong>
-                                        <span className="blked-tpl-desc">{t.descripcion}</span>
-                                    </div>
-                                    <div className="blked-tpl-actions">
-                                        <button type="button" onClick={() => aplicarPlantilla(t, 'reemplazar')}>Reemplazar</button>
-                                        <button type="button" onClick={() => aplicarPlantilla(t, 'agregar')}>Anexar</button>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </div>
+                <button type="button" className="blked-btn primary" onClick={() => { setMenuAdd(v => !v); setMenuTpl(false); }}>+ Agregar bloque</button>
+                <button type="button" className="blked-btn" onClick={() => { setMenuTpl(v => !v); setMenuAdd(false); }}>📋 Plantillas</button>
                 <span className="blked-count">{bloques.length} bloque(s)</span>
             </div>
+
+            {menuTpl && (
+                <div className="blked-panel">
+                    <div className="blked-panel-head">
+                        <span className="blked-panel-title">Elige una plantilla</span>
+                        <button type="button" className="blked-panel-close" onClick={() => setMenuTpl(false)}>Cerrar ✕</button>
+                    </div>
+                    <div className="blked-tpl-grid">
+                        {PLANTILLAS.map(t => (
+                            <div key={t.id} className="blked-tpl-card">
+                                <strong>{t.nombre}</strong>
+                                <span className="blked-tpl-desc">{t.descripcion}</span>
+                                <div className="blked-tpl-actions">
+                                    <button type="button" onClick={() => aplicarPlantilla(t, 'reemplazar')}>Usar (reemplaza contenido)</button>
+                                    <button type="button" onClick={() => aplicarPlantilla(t, 'agregar')}>Añadir al final</button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
+
+            {menuAdd && (
+                <div className="blked-panel">
+                    <div className="blked-panel-head">
+                        <span className="blked-panel-title">Agregar un bloque</span>
+                        <button type="button" className="blked-panel-close" onClick={() => setMenuAdd(false)}>Cerrar ✕</button>
+                    </div>
+                    <div className="blked-panel-subtitle">Básicos</div>
+                    <div className="blked-grid">
+                        {tiposDisponibles.filter(t => t.grupo === 'basico').map(t => (
+                            <button key={t.tipo} type="button" className="blked-chip" onClick={() => agregar(t.tipo)}><span className="blked-ico">{t.icono}</span>{t.nombre}</button>
+                        ))}
+                    </div>
+                    <div className="blked-panel-subtitle">Avanzados</div>
+                    <div className="blked-grid">
+                        {tiposDisponibles.filter(t => t.grupo === 'avanzado').map(t => (
+                            <button key={t.tipo} type="button" className="blked-chip" onClick={() => agregar(t.tipo)}><span className="blked-ico">{t.icono}</span>{t.nombre}</button>
+                        ))}
+                    </div>
+                </div>
+            )}
 
             {bloques.length === 0 ? (
                 <div className="blked-empty">
