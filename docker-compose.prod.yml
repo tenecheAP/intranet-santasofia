@@ -10,10 +10,13 @@ services:
     restart: always
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-user_intranet}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Error: POSTGRES_PASSWORD es obligatoria en produccion}
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Error: POSTGRES_PASSWORD es obligatoria en produccion}"
       POSTGRES_DB: ${POSTGRES_DB:-intranet_db}
-    ports:
-      - "5432:5432"
+    # La base de datos NO se publica al exterior en produccion.
+    # Solo es accesible por los servicios de la red interna de Docker.
+    # Para mantenimiento desde fuera, usa un tunel SSH.
+    expose:
+      - "5432"
     volumes:
       - db-data:/var/lib/postgresql/data
       - ./backend/src/db/schema.sql:/docker-entrypoint-initdb.d/1-schema.sql
@@ -41,10 +44,14 @@ services:
       DB_HOST: ${DB_HOST:-db}
       DB_PORT: ${DB_PORT:-5432}
       DB_USER: ${DB_USER:-user_intranet}
-      DB_PASSWORD: ${DB_PASSWORD:?Error: DB_PASSWORD es obligatoria en produccion}
+      DB_PASSWORD: "${DB_PASSWORD:?Error: DB_PASSWORD es obligatoria en produccion}"
       DB_NAME: ${DB_NAME:-intranet_db}
-      JWT_SECRET: ${JWT_SECRET:?Error: JWT_SECRET es obligatoria en produccion}
+      JWT_SECRET: "${JWT_SECRET:?Error: JWT_SECRET es obligatoria en produccion}"
       INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:-SantaSofia.2026*}
+      # IP o dominio del servidor (para CORS por defecto)
+      SERVER_IP: ${SERVER_IP:-}
+      # Origenes permitidos por CORS, separados por comas (ej: http://192.168.43.222)
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
     volumes:
       # Persistencia de archivos, sliders y documentos subidos
       - uploads-data:/app/uploads

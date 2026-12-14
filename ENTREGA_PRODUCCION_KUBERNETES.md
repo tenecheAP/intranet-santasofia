@@ -97,6 +97,9 @@ data:
   # IP o Dominio accesible desde las estaciones de trabajo de la red del Hospital:
   SERVER_IP: "192.168.43.222"
   REACT_APP_API_URL: "http://192.168.43.222:3001"
+  # Origenes permitidos por CORS (lista separada por comas). Debe incluir el
+  # origen del frontend. No usar "*".
+  CORS_ORIGINS: "http://192.168.43.222"
 ```
 
 ---
@@ -117,8 +120,9 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-user_intranet}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB:-intranet_db}
-    ports:
-      - "5432:5432"
+    # La BD no se publica al exterior: solo red interna de Docker
+    expose:
+      - "5432"
     volumes:
       - db-data:/var/lib/postgresql/data
       - ./backend/src/db/schema.sql:/docker-entrypoint-initdb.d/1-schema.sql

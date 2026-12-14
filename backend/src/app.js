@@ -26,12 +26,55 @@ uploadDirs.forEach(dir => {
 app.use(helmet({
     crossOriginResourcePolicy: { policy: "cross-origin" }
 }));
-app.use(cors());
+
+// --- CORS restringido ---------------------------------------------------
+// Origenes permitidos: se toman de la variable de entorno CORS_ORIGINS
+// (lista separada por comas). Si no se define, se permite solo el entorno
+// de desarrollo local y la IP del servidor (SERVER_IP) para no romper.
+// Las peticiones sin cabecera Origin (curl, healthchecks, server-to-server)
+// se permiten siempre.
+const corsOriginsEnv = (process.env.CORS_ORIGINS || '')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+
+const defaultOrigins = [
+    'http://localhost:3000',
+    'http://127.0.0.1:3000',
+    'http://localhost',
+    'http://127.0.0.1'
+];
+if (process.env.SERVER_IP) {
+    defaultOrigins.push(`http://${process.env.SERVER_IP}`);
+    defaultOrigins.push(`http://${process.env.SERVER_IP}:80`);
+}
+
+const allowedOrigins = corsOriginsEnv.length > 0 ? corsOriginsEnv : defaultOrigins;
+
+app.use(cors({
+    origin(origin, callback) {
+        if (!origin) return callback(null, true);
+        if (allowedOrigins.includes(origin)) return callback(null, true);
+        const err = new Error(`Origen no permitido por CORS: ${origin}`);
+        err.status = 403;
+        return callback(err);
+    },
+    credentials: true
+}));
 app.use(express.json());
 app.use(morgan('dev'));
 
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 app.use('/sliders', express.static(path.join(__dirname, '../uploads/sliders')));
 app.use('/', routes);
+
+// Manejador de errores: responde 403 (JSON) a los rechazos de CORS y delega
+// el resto al manejador por defecto de Express.
+app.use((err, req, res, next) => {
+    if (err && typeof err.message === 'string' && err.message.startsWith('Origen no permitido por CORS')) {
+        return res.status(403).json({ error: 'Origen no permitido por CORS.' });
+    }
+    return next(err);
+});
 
 module.exports = app;
