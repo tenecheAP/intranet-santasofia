@@ -22,10 +22,15 @@
 .blked-chip { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #cfd9e8; border-radius: 8px; padding: 10px 12px; cursor: pointer; color: #1f2d3d; font-size: 0.88rem; text-align: left; }
 .blked-chip:hover { background: #eaf2fc; border-color: #9dc0e8; }
 
-.blked-tpl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.blked-tpl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
 .blked-tpl-card { background: #fff; border: 1px solid #cfd9e8; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+.blked-tpl-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .blked-tpl-card strong { color: #12395e; font-size: 0.95rem; }
-.blked-tpl-desc { color: #556; font-size: 0.82rem; line-height: 1.35; min-height: 34px; }
+.blked-tpl-badge { font-size: 0.7rem; background: #eef4fb; color: #2b5e9e; border-radius: 20px; padding: 2px 8px; white-space: nowrap; }
+.blked-tpl-desc { color: #556; font-size: 0.82rem; line-height: 1.3; min-height: 30px; }
+.blked-tpl-preview { height: 150px; margin: 6px 0; border: 1px solid #e3eaf3; border-radius: 8px; background: #fff; overflow: hidden; position: relative; }
+.blked-tpl-preview-inner { width: 480px; transform: scale(0.42); transform-origin: top left; pointer-events: none; padding: 10px; box-sizing: border-box; }
+.blked-tpl-preview-empty { height: 100%; display: flex; align-items: center; justify-content: center; color: #8a97a8; font-size: 0.82rem; }
 .blked-tpl-actions { display: flex; gap: 8px; margin-top: 6px; }
 .blked-tpl-actions button { flex: 1; background: #0056b3; color: #fff; border: none; border-radius: 7px; padding: 8px; cursor: pointer; font-size: 0.8rem; }
 .blked-tpl-actions button:hover { background: #004a99; }

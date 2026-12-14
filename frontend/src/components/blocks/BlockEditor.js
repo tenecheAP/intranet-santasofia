@@ -71,8 +71,16 @@ export default function BlockEditor({ bloques = [], onChange, puedeHtml = false 
                     <div className="blked-tpl-grid">
                         {PLANTILLAS.map(t => (
                             <div key={t.id} className="blked-tpl-card">
-                                <strong>{t.nombre}</strong>
+                                <div className="blked-tpl-top">
+                                    <strong>{t.nombre}</strong>
+                                    <span className="blked-tpl-badge">{t.bloques.length} bloque(s)</span>
+                                </div>
                                 <span className="blked-tpl-desc">{t.descripcion}</span>
+                                <div className="blked-tpl-preview">
+                                    {t.bloques.length > 0
+                                        ? <div className="blked-tpl-preview-inner"><BlockRenderer bloques={t.bloques} /></div>
+                                        : <div className="blked-tpl-preview-empty">Página en blanco</div>}
+                                </div>
                                 <div className="blked-tpl-actions">
                                     <button type="button" onClick={() => aplicarPlantilla(t, 'reemplazar')}>Usar (reemplaza contenido)</button>
                                     <button type="button" onClick={() => aplicarPlantilla(t, 'agregar')}>Añadir al final</button>
