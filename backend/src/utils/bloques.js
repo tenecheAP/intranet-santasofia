@@ -203,9 +203,27 @@ function validateBloques(raw, profundidad = 0) {
     return { ok: errors.length === 0, bloques: out, errors };
 }
 
+/**
+ * Detecta si una lista de bloques contiene (recursivamente) algún bloque del tipo dado.
+ */
+function contieneTipoBloque(bloques, tipo) {
+    if (!Array.isArray(bloques)) return false;
+    for (const b of bloques) {
+        if (!b || typeof b !== 'object') continue;
+        if (b.tipo === tipo) return true;
+        if (b.tipo === 'columnas' && b.datos && Array.isArray(b.datos.columnas)) {
+            for (const col of b.datos.columnas) {
+                if (contieneTipoBloque(col, tipo)) return true;
+            }
+        }
+    }
+    return false;
+}
+
 module.exports = {
     validateBloques,
     sanitizeHtml,
+    contieneTipoBloque,
     TIPOS_VALIDOS,
     MAX_BLOCOS,
     MAX_PROFUNDIDAD

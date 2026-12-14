@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { validateBloques, sanitizeHtml } = require('./bloques');
+const { validateBloques, sanitizeHtml, contieneTipoBloque } = require('./bloques');
 
 test('sanitizeHtml elimina <script> y manejadores on*', () => {
     const dirty = '<p>hola</p><script>alert(1)</script><img src=x onerror="alert(2)">';
@@ -85,4 +85,16 @@ test('genera id cuando falta y respeta el id provisto', () => {
     const r = validateBloques([{ tipo: 'divisor' }, { id: 'fixed-1', tipo: 'divisor' }]);
     assert.ok(r.bloques[0].id && r.bloques[0].id.length > 0);
     assert.equal(r.bloques[1].id, 'fixed-1');
+});
+
+test('contieneTipoBloque detecta html en el nivel raíz', () => {
+    assert.equal(contieneTipoBloque([{ tipo: 'texto', datos: {} }, { tipo: 'html', datos: {} }], 'html'), true);
+    assert.equal(contieneTipoBloque([{ tipo: 'texto', datos: {} }], 'html'), false);
+});
+
+test('contieneTipoBloque detecta html anidado dentro de columnas', () => {
+    const bloques = [
+        { tipo: 'columnas', datos: { n: 2, columnas: [[{ tipo: 'texto', datos: {} }], [{ tipo: 'html', datos: {} }]] } }
+    ];
+    assert.equal(contieneTipoBloque(bloques, 'html'), true);
 });

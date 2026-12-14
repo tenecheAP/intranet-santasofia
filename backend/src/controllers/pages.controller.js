@@ -1,7 +1,7 @@
 const pool = require('../db/pool');
 const path = require('path');
 const fs = require('fs');
-const { validateBloques } = require('../utils/bloques');
+const { validateBloques, contieneTipoBloque } = require('../utils/bloques');
 
 // Parsea y valida el campo 'bloques' (acepta JSON string o array).
 function parseBloques(raw) {
@@ -127,6 +127,10 @@ const createPage = async (req, res) => {
     if (!parsedBloques.ok) {
         return res.status(400).json({ error: 'Bloques inválidos: ' + parsedBloques.errors.join(' ') });
     }
+    const esSuper = req.user && req.user.rol === 'superuser';
+    if (!esSuper && contieneTipoBloque(parsedBloques.bloques, 'html')) {
+        return res.status(403).json({ error: 'El bloque HTML solo está disponible para superusuario.' });
+    }
 
     if (!titulo || !seccion || (!contenido && parsedBloques.bloques.length === 0)) {
         return res.status(400).json({ error: 'Título, sección y contenido (o al menos un bloque) son obligatorios' });
@@ -244,6 +248,10 @@ const updatePage = async (req, res) => {
                 return res.status(400).json({ error: 'Bloques inválidos: ' + parsed.errors.join(' ') });
             }
             newBloques = parsed.bloques;
+        }
+        const esSuper = req.user && req.user.rol === 'superuser';
+        if (!esSuper && contieneTipoBloque(newBloques, 'html')) {
+            return res.status(403).json({ error: 'El bloque HTML solo está disponible para superusuario.' });
         }
 
         const newTitulo = titulo !== undefined ? titulo.trim() : page.titulo;
