@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import './PagesAdmin.css';
 import API_URL from '../config';
+import BlockEditor from '../components/blocks/BlockEditor';
 
 /* ============================================================
    Constantes
@@ -219,6 +220,8 @@ const defaultForm = () => ({
     publicado: true,
     destacado: false,
     orden: 0,
+    bloques: [],
+    modo: 'visual',
     // file refs (not stored in form state directly)
 });
 
@@ -382,6 +385,7 @@ export default function PagesAdmin() {
        =========================================================== */
     const openEdit = (page) => {
         setEditingId(page.id);
+        const bloques = Array.isArray(page.bloques) ? page.bloques : [];
         setForm({
             titulo: page.titulo || '',
             slug: page.slug || '',
@@ -391,6 +395,8 @@ export default function PagesAdmin() {
             publicado: !!page.publicado,
             destacado: !!page.destacado,
             orden: page.orden || 0,
+            bloques,
+            modo: bloques.length > 0 ? 'visual' : 'html',
         });
         // Show existing cover
         if (page.imagen_portada) {
@@ -461,7 +467,11 @@ export default function PagesAdmin() {
 
         if (!form.titulo.trim()) { setFormError('El título es requerido.'); return; }
         if (!form.slug.trim())   { setFormError('El slug es requerido.'); return; }
-        if (!form.contenido.trim() || form.contenido === '<br>') {
+        if (form.modo === 'visual') {
+            if (!Array.isArray(form.bloques) || form.bloques.length === 0) {
+                setFormError('Agrega al menos un bloque, o cambia al editor HTML.'); return;
+            }
+        } else if (!form.contenido.trim() || form.contenido === '<br>') {
             setFormError('El contenido no puede estar vacío.'); return;
         }
 
@@ -472,7 +482,8 @@ export default function PagesAdmin() {
             fd.append('slug', form.slug.trim());
             fd.append('subtitulo', form.subtitulo.trim());
             fd.append('seccion', form.seccion);
-            fd.append('contenido', form.contenido);
+            fd.append('contenido', form.contenido || '');
+            fd.append('bloques', JSON.stringify(form.modo === 'visual' ? (form.bloques || []) : []));
             fd.append('publicado', form.publicado ? 'true' : 'false');
             fd.append('destacado', form.destacado ? 'true' : 'false');
             fd.append('orden', String(form.orden || 0));
@@ -792,11 +803,28 @@ export default function PagesAdmin() {
 
                                 {/* Content */}
                                 <div className="form-group" style={{ marginBottom: 16 }}>
-                                    <label>Contenido *</label>
-                                    <RichEditor
-                                        value={form.contenido}
-                                        onChange={val => handleField('contenido', val)}
-                                    />
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8, flexWrap: 'wrap' }}>
+                                        <label style={{ margin: 0 }}>Contenido *</label>
+                                        <div className="editor-mode-toggle">
+                                            <button type="button" className={form.modo === 'visual' ? 'active' : ''} onClick={() => handleField('modo', 'visual')}>Editor visual (bloques)</button>
+                                            <button type="button" className={form.modo === 'html' ? 'active' : ''} onClick={() => {
+                                                if (Array.isArray(form.bloques) && form.bloques.length > 0 && !window.confirm('Al pasar a HTML se mostrará solo el HTML y se dejarán de usar los bloques actuales. ¿Continuar?')) return;
+                                                handleField('modo', 'html');
+                                            }}>HTML</button>
+                                        </div>
+                                    </div>
+                                    {form.modo === 'visual' ? (
+                                        <BlockEditor
+                                            bloques={form.bloques || []}
+                                            onChange={bl => handleField('bloques', bl)}
+                                            puedeHtml={isSuperuser()}
+                                        />
+                                    ) : (
+                                        <RichEditor
+                                            value={form.contenido}
+                                            onChange={val => handleField('contenido', val)}
+                                        />
+                                    )}
                                 </div>
 
                                 {/* Cover image */}

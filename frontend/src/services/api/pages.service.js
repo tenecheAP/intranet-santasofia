@@ -41,6 +41,14 @@ export const deletePage = async (id) => {
     return response.data;
 };
 
+// Sube una imagen para el editor de bloques y devuelve { url, nombre, peso }
+export const uploadMedia = async (file) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    const response = await client.post('/pages/upload-media', fd);
+    return response.data;
+};
+
 const pagesService = {
     getPublicPages,
     getPageBySlug,
@@ -48,7 +56,8 @@ const pagesService = {
     createPage,
     updatePage,
     togglePageStatus,
-    deletePage
+    deletePage,
+    uploadMedia
 };
 
 export default pagesService;

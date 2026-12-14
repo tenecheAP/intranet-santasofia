@@ -1,0 +1,145 @@
+import React, { useState } from 'react';
+import BlockForm from './BlockForm';
+import BlockRenderer from './BlockRenderer';
+import { TIPOS_BLOQUE, PLANTILLAS, bloqueVacio } from './templates';
+import './BlockEditor.css';
+
+const nombreTipo = (tipo) => (TIPOS_BLOQUE.find(t => t.tipo === tipo) || {}).nombre || tipo;
+
+// Genera un id simple para bloques nuevos
+const newId = () => 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+// Editor de bloques. Props: bloques (array), onChange(bloques)
+export default function BlockEditor({ bloques = [], onChange, puedeHtml = false }) {
+    const [sel, setSel] = useState(bloques.length ? 0 : -1);
+    const [menuAdd, setMenuAdd] = useState(false);
+    const [menuTpl, setMenuTpl] = useState(false);
+
+    const set = (arr) => onChange(arr);
+
+    const agregar = (tipo) => {
+        const nuevo = { ...bloqueVacio(tipo), id: newId() };
+        set([...bloques, nuevo]);
+        setSel(bloques.length);
+        setMenuAdd(false);
+    };
+    const duplicar = (i) => {
+        const copia = JSON.parse(JSON.stringify(bloques[i]));
+        copia.id = newId();
+        const arr = [...bloques];
+        arr.splice(i + 1, 0, copia);
+        set(arr); setSel(i + 1);
+    };
+    const eliminar = (i) => {
+        const arr = bloques.filter((_, j) => j !== i);
+        set(arr); setSel(Math.max(0, Math.min(i, arr.length - 1)));
+    };
+    const mover = (i, dir) => {
+        const j = i + dir;
+        if (j < 0 || j >= bloques.length) return;
+        const arr = [...bloques];
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+        set(arr); setSel(j);
+    };
+    const actualizarDatos = (i, datos) => {
+        const arr = bloques.map((b, k) => k === i ? { ...b, datos } : b);
+        set(arr);
+    };
+    const aplicarPlantilla = (tpl, modo) => {
+        const nuevos = tpl.bloques.map(b => ({ ...JSON.parse(JSON.stringify(b)), id: newId() }));
+        set(modo === 'reemplazar' ? nuevos : [...bloques, ...nuevos]);
+        setSel(0);
+        setMenuTpl(false);
+    };
+
+    const tiposDisponibles = TIPOS_BLOQUE.filter(t => t.tipo !== 'html' || puedeHtml);
+
+    return (
+        <div className="blked">
+            <div className="blked-toolbar">
+                <div className="blked-menu-wrap">
+                    <button type="button" className="blked-btn primary" onClick={() => { setMenuAdd(v => !v); setMenuTpl(false); }}>+ Agregar bloque</button>
+                    {menuAdd && (
+                        <div className="blked-menu">
+                            <div className="blked-menu-group">Básicos</div>
+                            {tiposDisponibles.filter(t => t.grupo === 'basico').map(t => (
+                                <button key={t.tipo} type="button" onClick={() => agregar(t.tipo)}><span className="blked-ico">{t.icono}</span>{t.nombre}</button>
+                            ))}
+                            <div className="blked-menu-group">Avanzados</div>
+                            {tiposDisponibles.filter(t => t.grupo === 'avanzado').map(t => (
+                                <button key={t.tipo} type="button" onClick={() => agregar(t.tipo)}><span className="blked-ico">{t.icono}</span>{t.nombre}</button>
+                            ))}
+                        </div>
+                    )}
+                </div>
+
+                <div className="blked-menu-wrap">
+                    <button type="button" className="blked-btn" onClick={() => { setMenuTpl(v => !v); setMenuAdd(false); }}>📋 Plantillas</button>
+                    {menuTpl && (
+                        <div className="blked-menu wide">
+                            {PLANTILLAS.map(t => (
+                                <div key={t.id} className="blked-tpl">
+                                    <div>
+                                        <strong>{t.nombre}</strong>
+                                        <span className="blked-tpl-desc">{t.descripcion}</span>
+                                    </div>
+                                    <div className="blked-tpl-actions">
+                                        <button type="button" onClick={() => aplicarPlantilla(t, 'reemplazar')}>Reemplazar</button>
+                                        <button type="button" onClick={() => aplicarPlantilla(t, 'agregar')}>Anexar</button>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+                <span className="blked-count">{bloques.length} bloque(s)</span>
+            </div>
+
+            {bloques.length === 0 ? (
+                <div className="blked-empty">
+                    <p>Esta página aún no tiene bloques.</p>
+                    <p>Usa <strong>Agregar bloque</strong> o una <strong>Plantilla</strong> para empezar.</p>
+                </div>
+            ) : (
+                <div className="blked-body">
+                    <div className="blked-list">
+                        {bloques.map((b, i) => (
+                            <div key={b.id || i} className={`blked-item ${i === sel ? 'sel' : ''}`}>
+                                <button type="button" className="blked-item-main" onClick={() => setSel(i)}>
+                                    <span className="blked-ico">{(TIPOS_BLOQUE.find(t => t.tipo === b.tipo) || {}).icono || '•'}</span>
+                                    <span className="blked-item-name">{nombreTipo(b.tipo)}</span>
+                                </button>
+                                <div className="blked-item-actions">
+                                    <button type="button" title="Subir" onClick={() => mover(i, -1)}>↑</button>
+                                    <button type="button" title="Bajar" onClick={() => mover(i, 1)}>↓</button>
+                                    <button type="button" title="Duplicar" onClick={() => duplicar(i)}>⧉</button>
+                                    <button type="button" title="Eliminar" className="danger" onClick={() => eliminar(i)}>🗑</button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                    <div className="blked-edit">
+                        {sel >= 0 && bloques[sel] ? (
+                            <>
+                                <div className="blked-edit-head">Editar: <strong>{nombreTipo(bloques[sel].tipo)}</strong></div>
+                                <BlockForm tipo={bloques[sel].tipo} datos={bloques[sel].datos} onChange={(datos) => actualizarDatos(sel, datos)} />
+                            </>
+                        ) : (
+                            <p className="bf-hint">Selecciona un bloque para editar su contenido.</p>
+                        )}
+                    </div>
+                </div>
+            )}
+
+            {bloques.length > 0 && (
+                <details className="blked-preview">
+                    <summary>Vista previa</summary>
+                    <div className="blked-preview-body">
+                        <BlockRenderer bloques={bloques} />
+                    </div>
+                </details>
+            )}
+        </div>
+    );
+}
