@@ -54,6 +54,12 @@ services:
       SERVER_IP: ${SERVER_IP:-}
       # Origenes permitidos por CORS, separados por comas (ej: http://192.168.43.222)
       CORS_ORIGINS: ${CORS_ORIGINS:-}
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"require('http').get('http://localhost:3001/health',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
     volumes:
       # Persistencia de archivos, sliders y documentos subidos
       - uploads-data:/app/uploads
@@ -74,8 +80,12 @@ services:
     restart: always
     ports:
       - "80:80"
+    environment:
+      # URL del backend vista por el navegador; se aplica en RUNTIME (sin recompilar)
+      API_URL: ${API_URL:-http://localhost:3001}
     depends_on:
-      - api
+      api:
+        condition: service_healthy
 
 volumes:
   db-data:
