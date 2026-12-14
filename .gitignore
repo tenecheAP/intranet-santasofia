@@ -99,3 +99,6 @@ pids
 connect.lock
 typings/
 .history/
+
+# Herramientas locales del agente (no versionar)
+.hermes/
