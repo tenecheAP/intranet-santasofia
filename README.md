@@ -325,14 +325,13 @@ Si necesitas desplegar desde GitHub a un servidor sin acceso directo a internet:
 
 1. **Sube el proyecto a GitHub** desde tu PC personal
 2. **Descarga en tu PC del trabajo** usando Git o GitHub Desktop
-3. **Prepara el paquete de transferencia:**
-   ```powershell
-   .\preparar-transferencia.ps1
+3. **Compila y publica las imágenes** en Docker Hub:
+   ```bash
+   ./scripts/build-and-push.sh http://<IP_DEL_SERVIDOR>:3001 webmasterss
    ```
-4. **Transfiere por USB o red interna** al servidor
-5. **Despliega en el servidor:**
-   ```powershell
-   .\deploy.ps1
+4. **En el servidor**, levanta el sistema con las imágenes publicadas:
+   ```bash
+   docker compose --env-file .env.production -f docker-compose.prod.yml up -d
    ```
 
 📖 **Para instrucciones detalladas paso a paso, consulta: `DEPLOY_GITHUB_TO_SERVER.md`**
@@ -367,8 +366,8 @@ Para más información sobre el proyecto, consulta:
 - **`TUTORIAL_PROMPT.md`** - Generar tutorial personalizado con IA
 
 ### 🔧 Scripts Útiles
-- **`deploy.ps1`** / **`deploy.sh`** - Scripts de despliegue automatizado
-- **`preparar-transferencia.ps1`** - Preparar paquete para transferir
+- **`scripts/build-and-push.sh`** - Compila y publica las imágenes en Docker Hub
+- **Despliegue**: `docker compose -f docker-compose.prod.yml up -d` (ver `ENTREGA_A_LUIS.md`)
 
 ### 🐳 Recursos Docker
 - Logs de Docker: `docker compose logs -f`
