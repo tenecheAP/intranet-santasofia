@@ -20,6 +20,17 @@ const getNewsById = async (id) => {
     }
 };
 
+// Noticias destacadas para el Inicio (más nuevas + más visitadas)
+const getDestacadas = async (limit = 6) => {
+    try {
+        const response = await client.get(`/news/destacadas?limit=${limit}`);
+        return response.data;
+    } catch (error) {
+        console.error('Error fetching destacadas:', error);
+        throw error;
+    }
+};
+
 const createNews = async (news) => {
     try {
         const response = await client.post('/news', news);
@@ -53,6 +64,7 @@ const deleteNews = async (id) => {
 export default {
     getNews,
     getNewsById,
+    getDestacadas,
     createNews,
     updateNews,
     deleteNews

@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import NewsCarousel from '../components/Home/NewsCarousel';
 import NewsSidebar from '../components/Home/NewsSidebar';
 import AccesosRapidos from '../components/Home/AccesosRapidos';
+import NoticiasDestacadas from '../components/Home/NoticiasDestacadas';
 import { useNotification } from '../context/NotificationContext';
 import { getActiveNotifications } from '../services/api/notifications.service';
 
@@ -62,11 +63,11 @@ function Home() {
       <div className="section-divider">
         <h2>Noticias Destacadas</h2>
         <hr />
-        <p className="section-subtitle">Lo último que sucede en nuestra institución</p>
+        <p className="section-subtitle">Lo más reciente y lo más visitado de nuestra institución</p>
       </div>
 
-      {/* We reuse the logic but in a grid format, or could be a NEW component */}
-      {/* For now, let's link to the full news page prominently */}
+      <NoticiasDestacadas limite={6} />
+
       <div className="news-preview-banner" style={{ textAlign: 'center', marginBottom: '3rem' }}>
         <Link to="/noticias" className="btn-primary" style={{
           display: 'inline-block',

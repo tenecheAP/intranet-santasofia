@@ -27,6 +27,7 @@ const upload = multer({ storage: storage });
 const { verifyToken, requirePermission } = require('../middleware/auth.middleware');
 
 router.get('/', newsController.getAllNews);
+router.get('/destacadas', newsController.getDestacadas);
 router.get('/:id', newsController.getNewsById);
 router.post('/', verifyToken, requirePermission('noticias'), upload.single('imagen'), newsController.createNews);
 router.put('/:id', verifyToken, requirePermission('noticias'), upload.single('imagen'), newsController.updateNews);

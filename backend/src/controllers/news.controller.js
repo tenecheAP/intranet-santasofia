@@ -1,4 +1,5 @@
 const pool = require('../db/pool');
+const { seleccionarDestacadas } = require('../utils/noticias');
 
 const getAllNews = async (req, res) => {
     try {
@@ -19,10 +20,27 @@ const getNewsById = async (req, res) => {
         if (result.rows.length === 0) {
             return res.status(404).json({ error: 'News not found' });
         }
+        // Registrar la visita (no bloquea la respuesta)
+        pool.query('UPDATE noticias SET visitas = COALESCE(visitas, 0) + 1 WHERE id = $1', [id]).catch(() => {});
         res.json(result.rows[0]);
     } catch (error) {
         console.error('Error fetching news:', error);
         res.status(500).json({ error: 'Internal server error' });
+    }
+};
+
+/**
+ * Noticias destacadas para el Inicio: las más nuevas + las más visitadas.
+ * GET /news/destacadas?limit=6
+ */
+const getDestacadas = async (req, res) => {
+    const { limit } = req.query;
+    try {
+        const result = await pool.query('SELECT * FROM noticias ORDER BY fecha_publicacion DESC, created_at DESC');
+        res.json(seleccionarDestacadas(result.rows, limit));
+    } catch (error) {
+        console.error('Error fetching destacadas:', error);
+        res.status(500).json({ error: 'Error al obtener las noticias destacadas' });
     }
 };
 
@@ -91,6 +109,7 @@ const deleteNews = async (req, res) => {
 module.exports = {
     getAllNews,
     getNewsById,
+    getDestacadas,
     createNews,
     updateNews,
     deleteNews

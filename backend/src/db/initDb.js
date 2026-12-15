@@ -165,6 +165,9 @@ async function initDb(maxRetries = 10, delayMs = 3000) {
                     ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
                 `);
 
+                // Columna de visitas para noticias (aplica también a BD ya existentes)
+                await client.query("ALTER TABLE noticias ADD COLUMN IF NOT EXISTS visitas INTEGER DEFAULT 0");
+
                 // 3. Asegurar superusuario inicial con contraseña segura hasheada y cambio obligatorio
                 const initialAdminPass = process.env.INITIAL_ADMIN_PASSWORD || 'SantaSofia.2026*';
                 const hashedAdminPass = hashPassword(initialAdminPass);

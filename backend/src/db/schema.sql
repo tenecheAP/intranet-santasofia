@@ -54,6 +54,7 @@ CREATE TABLE IF NOT EXISTS noticias (
     imagen_url VARCHAR(500),
     fecha_publicacion DATE DEFAULT CURRENT_DATE,
     autor VARCHAR(100),
+    visitas INTEGER DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
