@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 // react-router-dom used via anchor tags for external links in this component
 import { useAuth } from '../context/AuthContext';
 import pagesService from '../services/api/pages.service';
+import seccionesService from '../services/api/secciones.service';
 import {
     FileText, Plus, Edit, Trash2, Eye, EyeOff, ExternalLink,
     X, AlertTriangle, CheckCircle, Loader, Image, Paperclip,
@@ -242,6 +243,8 @@ export default function PagesAdmin() {
     const [filterStatus, setFilterStatus] = useState('');
     const [filterSearch, setFilterSearch] = useState('');
     const [sortBy, setSortBy] = useState('default');
+    // Secciones disponibles (desde la BD; respaldo a la lista fija)
+    const [seccionesOpciones, setSeccionesOpciones] = useState(SECCIONES);
 
     // ---- Modal state ----
     const [showModal, setShowModal] = useState(false);
@@ -264,6 +267,20 @@ export default function PagesAdmin() {
         setToast({ msg, type });
         setTimeout(() => setToast(null), 3500);
     };
+
+    // Carga las secciones del menú desde la BD para el filtro y el formulario.
+    useEffect(() => {
+        seccionesService.getMenu()
+            .then((data) => {
+                if (Array.isArray(data) && data.length > 0) {
+                    setSeccionesOpciones([
+                        { id: '', label: 'Todas las secciones' },
+                        ...data.map((s) => ({ id: s.slug, label: s.nombre })),
+                    ]);
+                }
+            })
+            .catch(() => {});
+    }, []);
 
     // ---- Load pages ----
     const loadPages = useCallback(async () => {
@@ -591,7 +608,7 @@ export default function PagesAdmin() {
                     style={{ minWidth: 220 }}
                 />
                 <select value={filterSeccion} onChange={e => setFilterSeccion(e.target.value)}>
-                    {SECCIONES.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
+                    {seccionesOpciones.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
                 </select>
                 <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
                     <option value="">Todos los estados</option>
@@ -745,7 +762,7 @@ export default function PagesAdmin() {
                                     <div className="form-group">
                                         <label>Sección</label>
                                         <select value={form.seccion} onChange={e => handleField('seccion', e.target.value)}>
-                                            {SECCIONES.slice(1).map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
+                                            {seccionesOpciones.slice(1).map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
                                         </select>
                                     </div>
                                 </div>

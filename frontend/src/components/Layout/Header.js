@@ -9,8 +9,10 @@ import logo from '../../assets/icons/logo-con-letras-fondo-blanco.png';
 import almeraLogo from '../../assets/icons/almera.png';
 import * as dbService from '../../services/api/db.service';
 import pagesService from '../../services/api/pages.service';
+import seccionesService from '../../services/api/secciones.service';
 
 const STATIC_PAGE_SLUGS = new Set([
+  'inicio',
   'plataforma',
   'historia',
   'calidad',
@@ -29,6 +31,7 @@ function Header() {
   const { user, logout, isSuperuser, hasPermission } = useAuth();
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [dynamicPages, setDynamicPages] = useState([]);
+  const [menuSecciones, setMenuSecciones] = useState([]);
   const headerRef = useRef(null);
 
   // Mantiene --header-height sincronizada con la altura real del header fijo.
@@ -54,6 +57,15 @@ function Header() {
     pagesService.getPublicPages()
       .then(data => {
         if (Array.isArray(data)) setDynamicPages(data);
+      })
+      .catch(() => {});
+  }, []);
+
+  // Menú dinámico (secciones editables/creables). Si falla, se usa el menú fijo de respaldo.
+  useEffect(() => {
+    seccionesService.getMenu()
+      .then(data => {
+        if (Array.isArray(data)) setMenuSecciones(data);
       })
       .catch(() => {});
   }, []);
@@ -211,6 +223,11 @@ function Header() {
                       <i className="fas fa-file-alt"></i> Gestionar Páginas y Artículos
                     </Link>
                   )}
+                  {isSuperuser && isSuperuser() && (
+                    <Link to="/admin/secciones" className="dropdown-item">
+                      <i className="fas fa-bars"></i> Secciones del Menú
+                    </Link>
+                  )}
                   {((isSuperuser && isSuperuser()) || (hasPermission && hasPermission('directorio'))) && (
                     <Link to="/admin/directorio" className="dropdown-item">
                       <i className="fas fa-phone"></i> Gestionar Directorio
@@ -249,63 +266,90 @@ function Header() {
             </NavLink>
           </li>
 
-          <li className="nav-item-dropdown">
-            <span className="nav-label">Institucional <i className="fas fa-chevron-down"></i></span>
-            <ul className="dropdown-menu">
-              <li><NavLink to="/institucional/plataforma">Plataforma Estratégica</NavLink></li>
-              <li><NavLink to="/institucional/historia">Historia</NavLink></li>
-              <li><NavLink to="/institucional/directorio">Directorio</NavLink></li>
-              {getDynamicLinks('institucional').map(p => (
-                <li key={p.id}><NavLink to={`/pagina/${p.slug}`}>{p.titulo}</NavLink></li>
-              ))}
-            </ul>
-          </li>
+          {menuSecciones.length > 0 ? (
+            menuSecciones.map((sec) => {
+              const itemsManuales = Array.isArray(sec.items) ? sec.items : [];
+              const paginasSec = getDynamicLinks(sec.slug);
+              if (itemsManuales.length === 0 && paginasSec.length === 0) return null;
+              return (
+                <li key={`sec-${sec.id}`} className="nav-item-dropdown">
+                  <span className="nav-label">{sec.nombre} <i className="fas fa-chevron-down"></i></span>
+                  <ul className="dropdown-menu">
+                    {itemsManuales.map((item) => (
+                      <li key={`it-${item.id}`}>
+                        {/^https?:\/\//i.test(item.url)
+                          ? <a href={item.url} target="_blank" rel="noopener noreferrer">{item.titulo}</a>
+                          : <NavLink to={item.url}>{item.titulo}</NavLink>}
+                      </li>
+                    ))}
+                    {paginasSec.map(p => (
+                      <li key={`pg-${p.id}`}><NavLink to={`/pagina/${p.slug}`}>{p.titulo}</NavLink></li>
+                    ))}
+                  </ul>
+                </li>
+              );
+            })
+          ) : (
+            <>
+              <li className="nav-item-dropdown">
+                <span className="nav-label">Institucional <i className="fas fa-chevron-down"></i></span>
+                <ul className="dropdown-menu">
+                  <li><NavLink to="/institucional/plataforma">Plataforma Estratégica</NavLink></li>
+                  <li><NavLink to="/institucional/historia">Historia</NavLink></li>
+                  <li><NavLink to="/institucional/directorio">Directorio</NavLink></li>
+                  {getDynamicLinks('institucional').map(p => (
+                    <li key={p.id}><NavLink to={`/pagina/${p.slug}`}>{p.titulo}</NavLink></li>
+                  ))}
+                </ul>
+              </li>
 
-          <li className="nav-item-dropdown">
-            <span className="nav-label">Procesos <i className="fas fa-chevron-down"></i></span>
-            <ul className="dropdown-menu">
-              <li><NavLink to="/procesos/mapa">Mapa de Procesos</NavLink></li>
-              <li><NavLink to="/procesos/calidad">Gestión de Calidad</NavLink></li>
-              <li><NavLink to="/procesos/seguridad-paciente">Seguridad del Paciente</NavLink></li>
-              {getDynamicLinks('procesos').map(p => (
-                <li key={p.id}><NavLink to={`/pagina/${p.slug}`}>{p.titulo}</NavLink></li>
-              ))}
-            </ul>
-          </li>
+              <li className="nav-item-dropdown">
+                <span className="nav-label">Procesos <i className="fas fa-chevron-down"></i></span>
+                <ul className="dropdown-menu">
+                  <li><NavLink to="/procesos/mapa">Mapa de Procesos</NavLink></li>
+                  <li><NavLink to="/procesos/calidad">Gestión de Calidad</NavLink></li>
+                  <li><NavLink to="/procesos/seguridad-paciente">Seguridad del Paciente</NavLink></li>
+                  {getDynamicLinks('procesos').map(p => (
+                    <li key={p.id}><NavLink to={`/pagina/${p.slug}`}>{p.titulo}</NavLink></li>
+                  ))}
+                </ul>
+              </li>
 
-          <li className="nav-item-dropdown">
-            <span className="nav-label">Asistencial <i className="fas fa-chevron-down"></i></span>
-            <ul className="dropdown-menu">
-              <li><NavLink to="/gpc">Guías de Práctica Clínica</NavLink></li>
-              <li><NavLink to="/asistencial/protocolos">Protocolos</NavLink></li>
-              <li><NavLink to="/asistencial/biomedica">Gestión Biomédica</NavLink></li>
-              {getDynamicLinks('asistencial').map(p => (
-                <li key={p.id}><NavLink to={`/pagina/${p.slug}`}>{p.titulo}</NavLink></li>
-              ))}
-            </ul>
-          </li>
+              <li className="nav-item-dropdown">
+                <span className="nav-label">Asistencial <i className="fas fa-chevron-down"></i></span>
+                <ul className="dropdown-menu">
+                  <li><NavLink to="/gpc">Guías de Práctica Clínica</NavLink></li>
+                  <li><NavLink to="/asistencial/protocolos">Protocolos</NavLink></li>
+                  <li><NavLink to="/asistencial/biomedica">Gestión Biomédica</NavLink></li>
+                  {getDynamicLinks('asistencial').map(p => (
+                    <li key={p.id}><NavLink to={`/pagina/${p.slug}`}>{p.titulo}</NavLink></li>
+                  ))}
+                </ul>
+              </li>
 
-          <li className="nav-item-dropdown">
-            <span className="nav-label">Administrativo <i className="fas fa-chevron-down"></i></span>
-            <ul className="dropdown-menu">
-              <li><NavLink to="/administrativo/talento-humano">Talento Humano</NavLink></li>
-              <li><NavLink to="/administrativo/juridica">Jurídica y Contratación</NavLink></li>
-              <li><NavLink to="/administrativo/financiera">Gestión Financiera</NavLink></li>
-              {getDynamicLinks('administrativo').map(p => (
-                <li key={p.id}><NavLink to={`/pagina/${p.slug}`}>{p.titulo}</NavLink></li>
-              ))}
-            </ul>
-          </li>
+              <li className="nav-item-dropdown">
+                <span className="nav-label">Administrativo <i className="fas fa-chevron-down"></i></span>
+                <ul className="dropdown-menu">
+                  <li><NavLink to="/administrativo/talento-humano">Talento Humano</NavLink></li>
+                  <li><NavLink to="/administrativo/juridica">Jurídica y Contratación</NavLink></li>
+                  <li><NavLink to="/administrativo/financiera">Gestión Financiera</NavLink></li>
+                  {getDynamicLinks('administrativo').map(p => (
+                    <li key={p.id}><NavLink to={`/pagina/${p.slug}`}>{p.titulo}</NavLink></li>
+                  ))}
+                </ul>
+              </li>
 
-          {getDynamicLinks('general').length > 0 && (
-            <li className="nav-item-dropdown">
-              <span className="nav-label">Más Secciones <i className="fas fa-chevron-down"></i></span>
-              <ul className="dropdown-menu">
-                {getDynamicLinks('general').map(p => (
-                  <li key={p.id}><NavLink to={`/pagina/${p.slug}`}>{p.titulo}</NavLink></li>
-                ))}
-              </ul>
-            </li>
+              {getDynamicLinks('general').length > 0 && (
+                <li className="nav-item-dropdown">
+                  <span className="nav-label">Más Secciones <i className="fas fa-chevron-down"></i></span>
+                  <ul className="dropdown-menu">
+                    {getDynamicLinks('general').map(p => (
+                      <li key={p.id}><NavLink to={`/pagina/${p.slug}`}>{p.titulo}</NavLink></li>
+                    ))}
+                  </ul>
+                </li>
+              )}
+            </>
           )}
 
           <li>
