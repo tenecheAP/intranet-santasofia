@@ -305,13 +305,6 @@ async function initDb(maxRetries = 10, delayMs = 3000) {
                 const pagesAfter = parseInt(pagesAfterRes.rows[0].count, 10);
                 console.log(`[DB Auto-Init] Páginas verificadas: ${pagesBefore} → ${pagesAfter} (semilla de ${paginasSeed.length}).`);
 
-                // Página especial 'inicio': contenido editable de la home (bloques).
-                await client.query(
-                    `INSERT INTO paginas (slug, titulo, subtitulo, seccion, contenido, bloques, publicado, orden)
-                     VALUES ('inicio', 'Inicio', NULL, 'general', '', '[]', TRUE, 0)
-                     ON CONFLICT (slug) DO NOTHING`
-                );
-
                 // Secciones del menú de navegación (semilla idempotente que reproduce el menú actual).
                 const SECCIONES_SEED = [
                     { slug: 'institucional', nombre: 'Institucional', orden: 1 },
