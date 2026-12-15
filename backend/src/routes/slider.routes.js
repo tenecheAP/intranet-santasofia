@@ -27,7 +27,19 @@ const storage = multer.diskStorage({
     }
 });
 
-const upload = multer({ storage: storage });
+// Solo imágenes (evita subir documentos/ejecutables por error) y límite de peso.
+const EXT_OK = /\.(png|jpe?g|gif|webp|bmp)$/i;
+const MIME_OK = /^image\/(png|jpe?g|gif|webp|bmp)$/i;
+
+const upload = multer({
+    storage: storage,
+    limits: { fileSize: 8 * 1024 * 1024 }, // 8MB máximo por imagen
+    fileFilter: function (req, file, cb) {
+        const permitido = MIME_OK.test(file.mimetype) || EXT_OK.test(file.originalname);
+        if (permitido) return cb(null, true);
+        cb(new Error('Solo se permiten imágenes (JPG, PNG, WebP, GIF o BMP).'));
+    }
+});
 
 const { verifyToken, requirePermission } = require('../middleware/auth.middleware');
 

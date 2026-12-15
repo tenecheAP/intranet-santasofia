@@ -114,3 +114,90 @@
     border-radius: 4px;
     cursor: pointer;
 }
+
+/* --- Nota de formato/tamaño recomendado --- */
+.slider-img-hint {
+    background: #eef5ff;
+    border: 1px solid #cfe0f7;
+    border-left: 4px solid #0056b3;
+    border-radius: 6px;
+    padding: 0.85rem 1rem;
+    margin-bottom: 0.75rem;
+    font-size: 0.9rem;
+    color: #1a2744;
+}
+
+.slider-img-hint strong {
+    display: block;
+    margin-bottom: 0.4rem;
+    color: #0056b3;
+}
+
+.slider-img-hint ul {
+    margin: 0;
+    padding-left: 1.1rem;
+}
+
+.slider-img-hint li {
+    margin-bottom: 0.25rem;
+    line-height: 1.45;
+}
+
+.slider-img-hint b {
+    color: #0f3f73;
+}
+
+/* --- Vista previa de la imagen elegida --- */
+.slider-img-preview {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+    margin-top: 0.75rem;
+    padding: 0.75rem;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+}
+
+.slider-img-preview img {
+    width: 240px;
+    max-width: 45%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 1px solid #e2e8f0;
+    background: #f2f4f8;
+}
+
+.slider-img-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    font-size: 0.85rem;
+}
+
+.slider-img-info .medida {
+    font-weight: 600;
+    color: #1a2744;
+}
+
+.slider-img-info .ok {
+    color: #1a6936;
+    font-weight: 600;
+}
+
+.slider-img-info .warn {
+    color: #b26a00;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+@media (max-width: 640px) {
+    .slider-img-preview {
+        flex-direction: column;
+    }
+    .slider-img-preview img {
+        width: 100%;
+        max-width: 100%;
+    }
+}

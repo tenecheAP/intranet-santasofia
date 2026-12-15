@@ -19,6 +19,7 @@ function SliderAdmin() {
         activo: true
     });
     const [imageFile, setImageFile] = useState(null);
+    const [imageInfo, setImageInfo] = useState(null);
 
     useEffect(() => {
         fetchSlides();
@@ -75,7 +76,34 @@ function SliderAdmin() {
     };
 
     const handleFileChange = (e) => {
-        setImageFile(e.target.files[0]);
+        const file = e.target.files[0] || null;
+        setImageFile(file);
+        if (imageInfo && imageInfo.url) URL.revokeObjectURL(imageInfo.url);
+        if (!file) { setImageInfo(null); return; }
+
+        const url = URL.createObjectURL(file);
+        const sizeKB = Math.round(file.size / 1024);
+        const img = new Image();
+        img.onload = () => {
+            const w = img.naturalWidth;
+            const h = img.naturalHeight;
+            const ratio = w / h;
+            const warnings = [];
+            if (file.size > 1024 * 1024) {
+                warnings.push(`Pesa ${sizeKB} KB (más de 1 MB): puede tardar en cargar. Comprímela a ~400 KB.`);
+            } else if (file.size > 400 * 1024) {
+                warnings.push(`Pesa ${sizeKB} KB: se recomienda un máximo de 400 KB para máxima fluidez.`);
+            }
+            if (w < 1280) {
+                warnings.push(`Ancho ${w}px: se recomienda al menos 1280px (ideal 1600px) para que se vea nítida.`);
+            }
+            if (ratio < 1.5 || ratio > 2.0) {
+                warnings.push(`Proporción ${w}×${h} (${ratio.toFixed(2)}:1) distinta de 16:9 (~1.78:1): la imagen se recortará para llenar el recuadro.`);
+            }
+            setImageInfo({ url, sizeKB, width: w, height: h, ratio, warnings });
+        };
+        img.onerror = () => setImageInfo({ url, sizeKB, width: null, height: null, warnings: ['No se pudo leer la imagen.'] });
+        img.src = url;
     };
 
     const handleSubmit = async (e) => {
@@ -106,6 +134,7 @@ function SliderAdmin() {
                 activo: true
             });
             setImageFile(null);
+            setImageInfo(null);
             fetchSlides();
         } catch (error) {
             console.error('Error:', error);
@@ -149,6 +178,7 @@ function SliderAdmin() {
             activo: true
         });
         setImageFile(null);
+        setImageInfo(null);
     }
 
     if (!user || (!isSuperuser() && !hasPermission('slider'))) {
@@ -168,8 +198,35 @@ function SliderAdmin() {
                 </div>
 
                 <div className="form-group">
-                    <label>Imagen (Recomendado: 1920x600 px):</label>
+                    <label>Imagen del anuncio</label>
+                    <div className="slider-img-hint">
+                        <strong>📐 Formato y tamaño recomendados</strong>
+                        <ul>
+                            <li><b>Proporción:</b> 16:9 (ancho × alto), es decir el ancho es ~1.78 veces el alto.</li>
+                            <li><b>Tamaño:</b> 1600 × 900 px (ideal). Acepta 1920 × 1080; mínimo 1280 × 720.</li>
+                            <li><b>Formato:</b> JPG (fotos) o WebP (mejor compresión). PNG solo si necesita transparencia.</li>
+                            <li><b>Peso máximo:</b> 400 KB por imagen (nunca más de 1 MB) para que el carrusel cargue fluido.</li>
+                            <li>La imagen se <b>recorta para llenar</b> el recuadro: centra el motivo y evita texto en los bordes (el título y el resumen van sobre una franja oscura abajo).</li>
+                        </ul>
+                    </div>
                     <input type="file" accept="image/*" onChange={handleFileChange} required={!editingId} />
+
+                    {imageInfo && (
+                        <div className="slider-img-preview">
+                            <img src={imageInfo.url} alt="Vista previa" />
+                            <div className="slider-img-info">
+                                {imageInfo.width
+                                    ? <span className="medida">{imageInfo.width} × {imageInfo.height} px</span>
+                                    : <span className="medida">—</span>}
+                                <span className="medida">{imageInfo.sizeKB} KB</span>
+                                {imageInfo.warnings.length === 0 ? (
+                                    <span className="ok">✓ Tamaño y formato adecuados</span>
+                                ) : (
+                                    imageInfo.warnings.map((w, i) => <span key={i} className="warn">⚠ {w}</span>)
+                                )}
+                            </div>
+                        </div>
+                    )}
                 </div>
 
                 <div className="form-group">
