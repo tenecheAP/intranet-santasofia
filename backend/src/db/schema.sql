@@ -140,4 +140,28 @@ CREATE INDEX IF NOT EXISTS idx_paginas_slug ON paginas(slug);
 CREATE INDEX IF NOT EXISTS idx_paginas_seccion ON paginas(seccion);
 CREATE INDEX IF NOT EXISTS idx_paginas_publicado ON paginas(publicado);
 
+-- Secciones del menú de navegación (editables/creables desde el panel)
+CREATE TABLE IF NOT EXISTS secciones_menu (
+    id SERIAL PRIMARY KEY,
+    slug VARCHAR(60) UNIQUE NOT NULL,
+    nombre VARCHAR(120) NOT NULL,
+    orden INTEGER DEFAULT 0,
+    activo BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Enlaces (items) que cuelgan de cada sección del menú
+CREATE TABLE IF NOT EXISTS menu_items (
+    id SERIAL PRIMARY KEY,
+    seccion_id INTEGER NOT NULL REFERENCES secciones_menu(id) ON DELETE CASCADE,
+    titulo VARCHAR(200) NOT NULL,
+    url VARCHAR(500) NOT NULL,
+    orden INTEGER DEFAULT 0,
+    activo BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_menu_items_seccion ON menu_items(seccion_id);
+
 

@@ -305,6 +305,70 @@ async function initDb(maxRetries = 10, delayMs = 3000) {
                 const pagesAfter = parseInt(pagesAfterRes.rows[0].count, 10);
                 console.log(`[DB Auto-Init] Páginas verificadas: ${pagesBefore} → ${pagesAfter} (semilla de ${paginasSeed.length}).`);
 
+                // Página especial 'inicio': contenido editable de la home (bloques).
+                await client.query(
+                    `INSERT INTO paginas (slug, titulo, subtitulo, seccion, contenido, bloques, publicado, orden)
+                     VALUES ('inicio', 'Inicio', NULL, 'general', '', '[]', TRUE, 0)
+                     ON CONFLICT (slug) DO NOTHING`
+                );
+
+                // Secciones del menú de navegación (semilla idempotente que reproduce el menú actual).
+                const SECCIONES_SEED = [
+                    { slug: 'institucional', nombre: 'Institucional', orden: 1 },
+                    { slug: 'procesos', nombre: 'Procesos', orden: 2 },
+                    { slug: 'asistencial', nombre: 'Asistencial', orden: 3 },
+                    { slug: 'administrativo', nombre: 'Administrativo', orden: 4 },
+                    { slug: 'general', nombre: 'Más Secciones', orden: 5 },
+                ];
+                const MENU_ITEMS_SEED = {
+                    institucional: [
+                        ['Plataforma Estratégica', '/institucional/plataforma'],
+                        ['Historia', '/institucional/historia'],
+                        ['Directorio', '/institucional/directorio'],
+                    ],
+                    procesos: [
+                        ['Mapa de Procesos', '/procesos/mapa'],
+                        ['Gestión de Calidad', '/procesos/calidad'],
+                        ['Seguridad del Paciente', '/procesos/seguridad-paciente'],
+                    ],
+                    asistencial: [
+                        ['Guías de Práctica Clínica', '/gpc'],
+                        ['Protocolos', '/asistencial/protocolos'],
+                        ['Gestión Biomédica', '/asistencial/biomedica'],
+                    ],
+                    administrativo: [
+                        ['Talento Humano', '/administrativo/talento-humano'],
+                        ['Jurídica y Contratación', '/administrativo/juridica'],
+                        ['Gestión Financiera', '/administrativo/financiera'],
+                    ],
+                    general: [],
+                };
+
+                for (const s of SECCIONES_SEED) {
+                    const insRes = await client.query(
+                        `INSERT INTO secciones_menu (slug, nombre, orden, activo)
+                         VALUES ($1, $2, $3, TRUE)
+                         ON CONFLICT (slug) DO NOTHING
+                         RETURNING id`,
+                        [s.slug, s.nombre, s.orden]
+                    );
+                    // Sembrar los enlaces SOLO al crear la sección por primera vez.
+                    // Así, si el admin vacía o cambia los enlaces, no se "resucitan" al reiniciar.
+                    if (insRes.rows.length > 0) {
+                        const secId = insRes.rows[0].id;
+                        const items = MENU_ITEMS_SEED[s.slug] || [];
+                        let orden = 0;
+                        for (const [titulo, url] of items) {
+                            await client.query(
+                                'INSERT INTO menu_items (seccion_id, titulo, url, orden, activo) VALUES ($1, $2, $3, $4, TRUE)',
+                                [secId, titulo, url, orden++]
+                            );
+                        }
+                    }
+                }
+                const menuCount = await client.query('SELECT COUNT(*) FROM secciones_menu');
+                console.log(`[DB Auto-Init] Secciones de menú verificadas: ${menuCount.rows[0].count}.`);
+
                 // 7. Tabla directorio telefónico con columna area
                 await client.query(`
                     CREATE TABLE IF NOT EXISTS directorio (

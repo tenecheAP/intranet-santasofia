@@ -15,12 +15,14 @@ const usersRoutes = require('./users.routes');
 const pagesRoutes = require('./pages.routes');
 const searchRoutes = require('./search.routes');
 const mapaRoutes = require('./mapa.routes');
+const seccionesRoutes = require('./secciones.routes');
 
 router.use('/auth', authRoutes);
 router.use('/users', usersRoutes);
 router.use('/pages', pagesRoutes);
 router.use('/search', searchRoutes);
 router.use('/mapa', mapaRoutes);
+router.use('/secciones', seccionesRoutes);
 router.use('/directory', directoryRoutes);
 router.use('/slider', sliderRoutes);
 router.use('/news', newsRoutes);
