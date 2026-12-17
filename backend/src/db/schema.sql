@@ -51,10 +51,24 @@ CREATE TABLE IF NOT EXISTS noticias (
     id SERIAL PRIMARY KEY,
     titulo VARCHAR(200) NOT NULL,
     contenido TEXT NOT NULL,
+    resumen TEXT,
+    bloques JSONB DEFAULT '[]',
     imagen_url VARCHAR(500),
     fecha_publicacion DATE DEFAULT CURRENT_DATE,
     autor VARCHAR(100),
     visitas INTEGER DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Plantillas reutilizables para redactar noticias (editor por bloques).
+-- Cada plantilla es una lista de bloques lista para insertar; el personal solo
+-- elige una y edita los textos. Se pueden agregar más desde el panel.
+CREATE TABLE IF NOT EXISTS plantillas_noticias (
+    id SERIAL PRIMARY KEY,
+    nombre VARCHAR(120) NOT NULL,
+    descripcion VARCHAR(255),
+    bloques JSONB DEFAULT '[]',
+    creada_por VARCHAR(100),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 

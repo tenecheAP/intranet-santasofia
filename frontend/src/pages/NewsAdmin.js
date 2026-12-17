@@ -1,98 +1,98 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import newsService from '../services/api/news.service';
 import { useAuth } from '../context/AuthContext';
 import './SliderAdmin.css';
 import './NewsAdmin.css';
 import API_URL from '../config';
+import BlockEditor from '../components/blocks/BlockEditor';
+import { htmlABloques, bloquesAHtml } from '../components/blocks/convertir';
+
+const formVacio = () => ({
+    titulo: '',
+    resumen: '',
+    autor: '',
+    imagen_url: '',
+    bloques: []
+});
 
 const NewsAdmin = () => {
     const { user, isSuperuser, hasPermission } = useAuth();
     const [news, setNews] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [formData, setFormData] = useState({
-        titulo: '',
-        contenido: '',
-        autor: '',
-        resumen: '',
-        imagen_url: ''
-    });
+    const [formData, setFormData] = useState(formVacio());
     const [imageFile, setImageFile] = useState(null);
     const [editingId, setEditingId] = useState(null);
+    const [plantillas, setPlantillas] = useState([]);
 
-    useEffect(() => {
-        fetchNews();
+    const cargarPlantillas = useCallback(async () => {
+        try {
+            const data = await newsService.getPlantillas();
+            setPlantillas(Array.isArray(data) ? data : []);
+        } catch (error) {
+            console.error('Error cargando plantillas:', error);
+        }
     }, []);
 
-    const fetchNews = async () => {
+    const fetchNews = useCallback(async () => {
         try {
             const data = await newsService.getNews();
-            // Sort by date desc
-            const sorted = data.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+            const sorted = [...data].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
             setNews(sorted);
         } catch (error) {
             console.error('Error fetching news:', error);
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
 
-    const getDefaultTemplate = (title) => {
-        return `
-<div class="article-content">
-  <p class="lead">Introducción de la noticia: ${title || '...'}</p>
+    useEffect(() => {
+        fetchNews();
+        cargarPlantillas();
+    }, [fetchNews, cargarPlantillas]);
 
-  <div class="info-box">
-    <strong>Destacado:</strong> Resumen o frase clave de la noticia.
-  </div>
-
-  <h2>Desarrollo</h2>
-  <p>Cuerpo de la noticia. Detalla los acontecimientos aquí.</p>
-  
-  <h3>Conclusión</h3>
-  <p>Cierre de la nota informativa.</p>
-</div>`.trim();
-    };
-
-    const handleInputChange = (e) => {
+    const handleChange = (e) => {
         const { name, value } = e.target;
-
-        // Auto-fill template if content is empty when typing title (optional logic, maybe better on a button or distinct trigger)
-        // For news, we might just want a button "Insertar Plantilla" or do it on init.
-        // Let's stick to simple input change for now.
         setFormData(prev => ({ ...prev, [name]: value }));
     };
 
-    const insertTemplate = () => {
-        if (!formData.contenido) {
-            setFormData(prev => ({
-                ...prev,
-                contenido: getDefaultTemplate(prev.titulo)
-            }));
-        } else if (window.confirm('¿Reemplazar contenido actual con la plantilla?')) {
-            setFormData(prev => ({
-                ...prev,
-                contenido: getDefaultTemplate(prev.titulo)
-            }));
-        }
-    }
-
     const handleFileChange = (e) => {
-        setImageFile(e.target.files[0]);
+        setImageFile(e.target.files[0] || null);
+    };
+
+    const guardarPlantilla = async (nombre, descripcion) => {
+        await newsService.createPlantilla({
+            nombre,
+            descripcion,
+            bloques: JSON.stringify(formData.bloques)
+        });
+        await cargarPlantillas();
+    };
+
+    const eliminarPlantilla = async (id) => {
+        await newsService.deletePlantilla(id);
+        await cargarPlantillas();
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
 
+        if (!formData.titulo.trim()) { alert('El título es obligatorio.'); return; }
+        if (!Array.isArray(formData.bloques) || formData.bloques.length === 0) {
+            alert('Agrega al menos un bloque de contenido (o usa una plantilla).');
+            return;
+        }
+
         const data = new FormData();
         data.append('titulo', formData.titulo);
-        data.append('contenido', formData.contenido || '');
         data.append('autor', formData.autor || 'Admin');
         data.append('resumen', formData.resumen || '');
+        // Respaldo de contenido en HTML (listado, buscador y compatibilidad)
+        data.append('contenido', bloquesAHtml(formData.bloques));
+        data.append('bloques', JSON.stringify(formData.bloques));
 
         if (imageFile) {
             data.append('imagen', imageFile);
         } else if (formData.imagen_url) {
-            // Si no se sube archivo, enviar la URL externa
             data.append('imagen_url', formData.imagen_url);
         }
 
@@ -108,21 +108,26 @@ const NewsAdmin = () => {
             fetchNews();
         } catch (error) {
             console.error('Error saving news:', error);
-            alert('Error al guardar la noticia');
+            alert('Error al guardar la noticia: ' + (error.message || ''));
         }
     };
 
     const handleEdit = (item) => {
+        // Si la noticia ya tiene bloques, se usan; si no (noticias antiguas),
+        // se convierte su HTML a bloques para poder editarla con plantillas.
+        let bloques = Array.isArray(item.bloques) ? item.bloques : [];
+        if (bloques.length === 0 && item.contenido) {
+            bloques = htmlABloques(item.contenido);
+        }
         setFormData({
-            titulo: item.titulo,
-            contenido: item.contenido,
-            autor: item.autor || '',
+            titulo: item.titulo || '',
             resumen: item.resumen || '',
-            imagen_url: item.imagen_url || ''
+            autor: item.autor || '',
+            imagen_url: item.imagen_url || '',
+            bloques
         });
         setEditingId(item.id);
         setImageFile(null);
-        // Scroll to top
         window.scrollTo(0, 0);
     };
 
@@ -138,7 +143,7 @@ const NewsAdmin = () => {
     };
 
     const handleCancel = () => {
-        setFormData({ titulo: '', contenido: '', autor: '', resumen: '', imagen_url: '' });
+        setFormData(formVacio());
         setEditingId(null);
         setImageFile(null);
     };
@@ -148,7 +153,7 @@ const NewsAdmin = () => {
     }
 
     return (
-        <div className="slider-admin news-admin-container"> {/* Reusing slider-admin class for layout */}
+        <div className="slider-admin news-admin-container">
             <h1>Gestión de Noticias</h1>
 
             <form className="admin-form" onSubmit={handleSubmit}>
@@ -156,21 +161,22 @@ const NewsAdmin = () => {
 
                 <div className="form-group">
                     <label>Título:</label>
+                    <input name="titulo" value={formData.titulo} onChange={handleChange} required />
+                </div>
+
+                <div className="form-group">
+                    <label>Resumen (opcional, se muestra en listados y buscador):</label>
                     <input
-                        name="titulo"
-                        value={formData.titulo}
-                        onChange={handleInputChange}
-                        required
+                        name="resumen"
+                        value={formData.resumen}
+                        onChange={handleChange}
+                        placeholder="Una frase que resume la noticia"
                     />
                 </div>
 
                 <div className="form-group">
-                    <label>Imagen (Recomendado: 1200x600 px):</label>
-                    <input
-                        type="file"
-                        accept="image/*"
-                        onChange={handleFileChange}
-                    />
+                    <label>Imagen principal (Recomendado: 1200x600 px):</label>
+                    <input type="file" accept="image/*" onChange={handleFileChange} />
                     <small>Sube un archivo o usa la URL externa de abajo.</small>
                 </div>
 
@@ -180,7 +186,7 @@ const NewsAdmin = () => {
                         type="url"
                         name="imagen_url"
                         value={formData.imagen_url}
-                        onChange={handleInputChange}
+                        onChange={handleChange}
                         placeholder="https://mi-servidor.com/imagenes/noticia.jpg"
                         className="image-url-input"
                     />
@@ -199,26 +205,24 @@ const NewsAdmin = () => {
 
                 <div className="form-group">
                     <label>Autor:</label>
-                    <input
-                        name="autor"
-                        value={formData.autor}
-                        onChange={handleInputChange}
-                    />
+                    <input name="autor" value={formData.autor} onChange={handleChange} />
                 </div>
 
                 <div className="form-group">
-                    <label>
-                        Contenido (HTML):
-                        <button type="button" onClick={insertTemplate} className="btn-small" style={{ marginLeft: '10px', padding: '2px 8px' }}>
-                            Insertar Plantilla
-                        </button>
-                    </label>
-                    <textarea
-                        name="contenido"
-                        value={formData.contenido}
-                        onChange={handleInputChange}
-                        rows="12"
-                        required
+                    <label>Contenido (usa una plantilla y edita los bloques):</label>
+                    <p className="news-help">
+                        Elige una <strong>plantilla</strong> para empezar, agrega o quita bloques
+                        (título, texto, imagen, cita, tabla…). Puedes guardar tu propio diseño como plantilla
+                        nueva para reutilizarla en otras noticias.
+                    </p>
+                    <BlockEditor
+                        bloques={formData.bloques}
+                        onChange={(bloques) => setFormData(prev => ({ ...prev, bloques }))}
+                        puedeHtml={isSuperuser()}
+                        plantillasExtra={plantillas}
+                        onGuardarPlantilla={guardarPlantilla}
+                        onEliminarPlantilla={eliminarPlantilla}
+                        subirImagen={newsService.uploadMedia}
                     />
                 </div>
 
@@ -236,37 +240,39 @@ const NewsAdmin = () => {
 
             <div className="slides-list">
                 <h2>Lista de Noticias</h2>
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Img</th>
-                            <th>Título</th>
-                            <th>Fecha</th>
-                            <th>Acciones</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {news.map((item) => (
-                            <tr key={item.id}>
-                                <td>
-                                    {item.imagen_url && (
-                                        <img
-                                            src={item.imagen_url.startsWith('http') ? item.imagen_url : `${API_URL}${item.imagen_url}`}
-                                            alt="mini"
-                                            className="table-thumb"
-                                        />
-                                    )}
-                                </td>
-                                <td>{item.titulo}</td>
-                                <td>{new Date(item.created_at || item.fecha_publicacion).toLocaleDateString()}</td>
-                                <td>
-                                    <button onClick={() => handleEdit(item)} className="btn-edit">Editar</button>
-                                    <button onClick={() => handleDelete(item.id)} className="btn-delete">Eliminar</button>
-                                </td>
+                {loading ? <p>Cargando…</p> : (
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Img</th>
+                                <th>Título</th>
+                                <th>Fecha</th>
+                                <th>Acciones</th>
                             </tr>
-                        ))}
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody>
+                            {news.map((item) => (
+                                <tr key={item.id}>
+                                    <td>
+                                        {item.imagen_url && (
+                                            <img
+                                                src={item.imagen_url.startsWith('http') ? item.imagen_url : `${API_URL}${item.imagen_url}`}
+                                                alt="mini"
+                                                className="table-thumb"
+                                            />
+                                        )}
+                                    </td>
+                                    <td>{item.titulo}</td>
+                                    <td>{new Date(item.created_at || item.fecha_publicacion).toLocaleDateString()}</td>
+                                    <td>
+                                        <button onClick={() => handleEdit(item)} className="btn-edit">Editar</button>
+                                        <button onClick={() => handleDelete(item.id)} className="btn-delete">Eliminar</button>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                )}
             </div>
         </div>
     );

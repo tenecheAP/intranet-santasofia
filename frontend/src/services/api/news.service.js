@@ -61,11 +61,61 @@ const deleteNews = async (id) => {
     }
 };
 
-export default {
+// Plantillas de noticias (editor por bloques)
+const getPlantillas = async () => {
+    try {
+        const response = await client.get('/news/plantillas');
+        return response.data;
+    } catch (error) {
+        console.error('Error fetching plantillas:', error);
+        throw error;
+    }
+};
+
+const createPlantilla = async (data) => {
+    try {
+        const response = await client.post('/news/plantillas', data);
+        return response.data;
+    } catch (error) {
+        console.error('Error creating plantilla:', error);
+        throw error;
+    }
+};
+
+const deletePlantilla = async (id) => {
+    try {
+        const response = await client.delete(`/news/plantillas/${id}`);
+        return response.data;
+    } catch (error) {
+        console.error('Error deleting plantilla:', error);
+        throw error;
+    }
+};
+
+// Subida de imágenes para los bloques (devuelve { url })
+const uploadMedia = async (file) => {
+    try {
+        const fd = new FormData();
+        fd.append('file', file);
+        const response = await client.post('/news/upload-media', fd);
+        return response.data;
+    } catch (error) {
+        console.error('Error uploading media:', error);
+        throw error;
+    }
+};
+
+const newsService = {
     getNews,
     getNewsById,
     getDestacadas,
     createNews,
     updateNews,
-    deleteNews
+    deleteNews,
+    getPlantillas,
+    createPlantilla,
+    deletePlantilla,
+    uploadMedia
 };
+
+export default newsService;

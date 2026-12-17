@@ -167,6 +167,63 @@ async function initDb(maxRetries = 10, delayMs = 3000) {
 
                 // Columna de visitas para noticias (aplica también a BD ya existentes)
                 await client.query("ALTER TABLE noticias ADD COLUMN IF NOT EXISTS visitas INTEGER DEFAULT 0");
+                // Resumen y bloques del editor por plantillas para noticias (BD ya existentes)
+                await client.query("ALTER TABLE noticias ADD COLUMN IF NOT EXISTS resumen TEXT");
+                await client.query("ALTER TABLE noticias ADD COLUMN IF NOT EXISTS bloques JSONB DEFAULT '[]'");
+
+                // Plantillas reutilizables para redactar noticias (editor por bloques)
+                await client.query(`
+                    CREATE TABLE IF NOT EXISTS plantillas_noticias (
+                        id SERIAL PRIMARY KEY,
+                        nombre VARCHAR(120) NOT NULL,
+                        descripcion VARCHAR(255),
+                        bloques JSONB DEFAULT '[]',
+                        creada_por VARCHAR(100),
+                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                    );
+                `);
+                const plantillasCount = await client.query('SELECT COUNT(*) FROM plantillas_noticias');
+                if (parseInt(plantillasCount.rows[0].count, 10) === 0) {
+                    console.log('[DB Auto-Init] Inicializando plantillas de noticias por defecto...');
+                    const PLANTILLAS_NOTICIAS_SEED = [
+                        {
+                            nombre: 'Noticia estándar',
+                            descripcion: 'Introducción, dato destacado, desarrollo y cierre.',
+                            bloques: [
+                                { tipo: 'texto', datos: { html: '<p>Escribe aquí la introducción de la noticia (qué, quién, cuándo, dónde y por qué).</p>' } },
+                                { tipo: 'aviso', datos: { tipo: 'info', titulo: 'Dato destacado', html: '<p>Frase o cifra clave de la noticia.</p>' } },
+                                { tipo: 'encabezado', datos: { nivel: 2, texto: 'Desarrollo' } },
+                                { tipo: 'texto', datos: { html: '<p>Detalla los acontecimientos, testimonios y contexto.</p>' } },
+                                { tipo: 'encabezado', datos: { nivel: 2, texto: 'Conclusión' } },
+                                { tipo: 'texto', datos: { html: '<p>Cierre de la nota o mensaje final para la comunidad.</p>' } }
+                            ]
+                        },
+                        {
+                            nombre: 'Comunicado breve',
+                            descripcion: 'Mensaje corto con puntos clave.',
+                            bloques: [
+                                { tipo: 'texto', datos: { html: '<p>Comunicado a la comunidad.</p>' } },
+                                { tipo: 'lista', datos: { estilo: 'ul', items: ['Primer punto', 'Segundo punto', 'Tercer punto'] } }
+                            ]
+                        },
+                        {
+                            nombre: 'Noticia con testimonio',
+                            descripcion: 'Texto, cita textual y cierre.',
+                            bloques: [
+                                { tipo: 'texto', datos: { html: '<p>Introducción de la noticia.</p>' } },
+                                { tipo: 'cita', datos: { html: '<p>Texto de la cita o testimonio.</p>', autor: 'Nombre y cargo' } },
+                                { tipo: 'texto', datos: { html: '<p>Cierre de la nota.</p>' } }
+                            ]
+                        }
+                    ];
+                    for (const p of PLANTILLAS_NOTICIAS_SEED) {
+                        await client.query(
+                            'INSERT INTO plantillas_noticias (nombre, descripcion, bloques, creada_por) VALUES ($1, $2, $3, $4)',
+                            [p.nombre, p.descripcion, JSON.stringify(p.bloques), 'Sistema']
+                        );
+                    }
+                    console.log('[DB Auto-Init] Plantillas de noticias por defecto creadas.');
+                }
 
                 // 3. Asegurar superusuario inicial con contraseña segura hasheada y cambio obligatorio
                 const initialAdminPass = process.env.INITIAL_ADMIN_PASSWORD || 'SantaSofia.2026*';

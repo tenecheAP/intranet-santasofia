@@ -45,14 +45,15 @@ function MiniRichText({ value, onChange, placeholder }) {
     );
 }
 
-function UpImg({ value, onChange }) {
+function UpImg({ value, onChange, subirImagen }) {
     const inputRef = useRef(null);
     const [busy, setBusy] = React.useState(false);
+    const subirArchivo = subirImagen || uploadMedia;
     const subir = async (file) => {
         if (!file) return;
         setBusy(true);
         try {
-            const r = await uploadMedia(file);
+            const r = await subirArchivo(file);
             onChange(r.url);
         } catch (e) {
             alert('No se pudo subir la imagen: ' + (e.message || ''));
@@ -72,7 +73,7 @@ function UpImg({ value, onChange }) {
 const L = ({ children }) => <label className="bf-label">{children}</label>;
 
 // Formulario de edición según el tipo de bloque.
-export default function BlockForm({ tipo, datos, onChange }) {
+export default function BlockForm({ tipo, datos, onChange, subirImagen }) {
     const d = datos || {};
     const set = (patch) => onChange({ ...d, ...patch });
 
@@ -131,7 +132,7 @@ export default function BlockForm({ tipo, datos, onChange }) {
         case 'imagen':
             return (
                 <div className="bf">
-                    <L>Imagen</L><UpImg value={d.url} onChange={u => set({ url: u })} />
+                    <L>Imagen</L><UpImg value={d.url} onChange={u => set({ url: u })} subirImagen={subirImagen} />
                     <L>Texto alternativo (accesibilidad)</L><input value={d.alt || ''} onChange={e => set({ alt: e.target.value })} />
                     <L>Pie de foto (opcional)</L><input value={d.pie || ''} onChange={e => set({ pie: e.target.value })} />
                     <L>Ancho</L>
@@ -179,7 +180,7 @@ export default function BlockForm({ tipo, datos, onChange }) {
                     <L>Imágenes</L>
                     {imgs.map((im, i) => (
                         <div key={i} className="bf-card">
-                            <UpImg value={im.url} onChange={u => { const n = [...imgs]; n[i] = { ...n[i], url: u }; set({ imagenes: n }); }} />
+                            <UpImg value={im.url} onChange={u => { const n = [...imgs]; n[i] = { ...n[i], url: u }; set({ imagenes: n }); }} subirImagen={subirImagen} />
                             <input value={im.pie || ''} placeholder="Pie de foto" onChange={e => { const n = [...imgs]; n[i] = { ...n[i], pie: e.target.value }; set({ imagenes: n }); }} />
                             <button type="button" className="bf-del" onClick={() => set({ imagenes: imgs.filter((_, j) => j !== i) })}>Quitar imagen</button>
                         </div>
@@ -196,7 +197,7 @@ export default function BlockForm({ tipo, datos, onChange }) {
                     <L>Diapositivas</L>
                     {slides.map((s, i) => (
                         <div key={i} className="bf-card">
-                            <UpImg value={s.url} onChange={u => { const n = [...slides]; n[i] = { ...n[i], url: u }; set({ slides: n }); }} />
+                            <UpImg value={s.url} onChange={u => { const n = [...slides]; n[i] = { ...n[i], url: u }; set({ slides: n }); }} subirImagen={subirImagen} />
                             <input value={s.titulo || ''} placeholder="Título" onChange={e => { const n = [...slides]; n[i] = { ...n[i], titulo: e.target.value }; set({ slides: n }); }} />
                             <input value={s.texto || ''} placeholder="Texto" onChange={e => { const n = [...slides]; n[i] = { ...n[i], texto: e.target.value }; set({ slides: n }); }} />
                             <input value={s.enlace || ''} placeholder="Enlace (opcional)" onChange={e => { const n = [...slides]; n[i] = { ...n[i], enlace: e.target.value }; set({ slides: n }); }} />

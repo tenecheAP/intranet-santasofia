@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import newsService from '../services/api/news.service';
 import './NewsDetail.css';
 import API_URL from '../config';
+import BlockRenderer from '../components/blocks/BlockRenderer';
 
 const NewsDetail = () => {
     const { id } = useParams();
@@ -84,10 +85,16 @@ const NewsDetail = () => {
                             </div>
                         )}
 
-                        <div
-                            className="article-body article-content" // Added article-content class for styling
-                            dangerouslySetInnerHTML={{ __html: newsItem.contenido }}
-                        />
+                        {Array.isArray(newsItem.bloques) && newsItem.bloques.length > 0 ? (
+                            <div className="article-body article-content">
+                                <BlockRenderer bloques={newsItem.bloques} />
+                            </div>
+                        ) : (
+                            <div
+                                className="article-body article-content"
+                                dangerouslySetInnerHTML={{ __html: newsItem.contenido }}
+                            />
+                        )}
                     </article>
                 </main>
 

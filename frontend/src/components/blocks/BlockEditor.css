@@ -84,3 +84,10 @@
 .editor-mode-toggle { display: inline-flex; border: 1px solid #cfd9e8; border-radius: 8px; overflow: hidden; }
 .editor-mode-toggle button { background: #fff; border: none; padding: 6px 14px; cursor: pointer; font-size: 0.85rem; color: #445; }
 .editor-mode-toggle button.active { background: #0056b3; color: #fff; }
+
+/* Guardar el contenido actual como plantilla */
+.blked-tpl-save { margin-top: 14px; border-top: 1px dashed #cfd9e8; padding-top: 12px; }
+.blked-tpl-save-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.blked-tpl-save-row input { flex: 1 1 200px; padding: 8px 10px; border: 1px solid #cfd9e8; border-radius: 8px; font-size: 0.88rem; }
+.blked-tpl-actions button.danger { background: #fdeaea; color: #c0392b; border: 1px solid #f3c6c6; flex: 0 0 auto; }
+.blked-tpl-actions button.danger:hover { background: #f8d7d7; }

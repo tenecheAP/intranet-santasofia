@@ -10,10 +10,19 @@ const nombreTipo = (tipo) => (TIPOS_BLOQUE.find(t => t.tipo === tipo) || {}).nom
 const newId = () => 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 // Editor de bloques. Props: bloques (array), onChange(bloques)
-export default function BlockEditor({ bloques = [], onChange, puedeHtml = false }) {
+//   plantillasExtra: plantillas guardadas en el servidor ([{ id, nombre, descripcion, bloques }])
+//   onGuardarPlantilla: (nombre, descripcion) => Promise  — habilita "Guardar como plantilla"
+//   onEliminarPlantilla: (id) => Promise — habilita borrar plantillas del servidor
+//   subirImagen: (file) => Promise<{url}> — subida de imágenes usada por el bloque Imagen
+export default function BlockEditor({
+    bloques = [], onChange, puedeHtml = false,
+    plantillasExtra = [], onGuardarPlantilla = null, onEliminarPlantilla = null, subirImagen = null
+}) {
     const [sel, setSel] = useState(bloques.length ? 0 : -1);
     const [menuAdd, setMenuAdd] = useState(false);
     const [menuTpl, setMenuTpl] = useState(false);
+    const [nombreTpl, setNombreTpl] = useState('');
+    const [descTpl, setDescTpl] = useState('');
 
     const set = (arr) => onChange(arr);
 
@@ -50,6 +59,23 @@ export default function BlockEditor({ bloques = [], onChange, puedeHtml = false 
         set(modo === 'reemplazar' ? nuevos : [...bloques, ...nuevos]);
         setSel(0);
         setMenuTpl(false);
+    };
+    const guardarComoPlantilla = async () => {
+        if (!onGuardarPlantilla) return;
+        if (!bloques.length) { alert('Agrega bloques antes de guardar una plantilla.'); return; }
+        if (!nombreTpl.trim()) { alert('Escribe un nombre para la plantilla.'); return; }
+        try {
+            await onGuardarPlantilla(nombreTpl.trim(), descTpl.trim());
+            setNombreTpl(''); setDescTpl('');
+            alert('Plantilla guardada. Ya puedes usarla en otras noticias.');
+        } catch (e) {
+            alert('No se pudo guardar la plantilla: ' + (e.message || ''));
+        }
+    };
+    const borrarPlantilla = async (id) => {
+        if (!onEliminarPlantilla) return;
+        if (!window.confirm('¿Eliminar esta plantilla?')) return;
+        try { await onEliminarPlantilla(id); } catch (e) { alert('No se pudo eliminar: ' + (e.message || '')); }
     };
 
     const tiposDisponibles = TIPOS_BLOQUE.filter(t => t.tipo !== 'html' || puedeHtml);
@@ -88,6 +114,56 @@ export default function BlockEditor({ bloques = [], onChange, puedeHtml = false 
                             </div>
                         ))}
                     </div>
+
+                    {plantillasExtra.length > 0 && (
+                        <>
+                            <div className="blked-panel-subtitle">Tus plantillas guardadas</div>
+                            <div className="blked-tpl-grid">
+                                {plantillasExtra.map(t => (
+                                    <div key={`srv-${t.id}`} className="blked-tpl-card">
+                                        <div className="blked-tpl-top">
+                                            <strong>{t.nombre}</strong>
+                                            <span className="blked-tpl-badge">{(t.bloques || []).length} bloque(s)</span>
+                                        </div>
+                                        <span className="blked-tpl-desc">{t.descripcion}</span>
+                                        <div className="blked-tpl-preview">
+                                            {(t.bloques || []).length > 0
+                                                ? <div className="blked-tpl-preview-inner"><BlockRenderer bloques={t.bloques} /></div>
+                                                : <div className="blked-tpl-preview-empty">Sin bloques</div>}
+                                        </div>
+                                        <div className="blked-tpl-actions">
+                                            <button type="button" onClick={() => aplicarPlantilla(t, 'reemplazar')}>Usar (reemplaza contenido)</button>
+                                            <button type="button" onClick={() => aplicarPlantilla(t, 'agregar')}>Añadir al final</button>
+                                            {onEliminarPlantilla && (
+                                                <button type="button" className="danger" onClick={() => borrarPlantilla(t.id)}>Eliminar</button>
+                                            )}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </>
+                    )}
+
+                    {onGuardarPlantilla && (
+                        <div className="blked-tpl-save">
+                            <div className="blked-panel-subtitle">Guardar el contenido actual como plantilla</div>
+                            <div className="blked-tpl-save-row">
+                                <input
+                                    type="text"
+                                    placeholder="Nombre de la plantilla (ej. Noticia de evento)"
+                                    value={nombreTpl}
+                                    onChange={e => setNombreTpl(e.target.value)}
+                                />
+                                <input
+                                    type="text"
+                                    placeholder="Descripción breve (opcional)"
+                                    value={descTpl}
+                                    onChange={e => setDescTpl(e.target.value)}
+                                />
+                                <button type="button" className="blked-btn primary" onClick={guardarComoPlantilla}>💾 Guardar plantilla</button>
+                            </div>
+                        </div>
+                    )}
                 </div>
             )}
 
@@ -140,7 +216,7 @@ export default function BlockEditor({ bloques = [], onChange, puedeHtml = false 
                         {sel >= 0 && bloques[sel] ? (
                             <>
                                 <div className="blked-edit-head">Editar: <strong>{nombreTipo(bloques[sel].tipo)}</strong></div>
-                                <BlockForm tipo={bloques[sel].tipo} datos={bloques[sel].datos} onChange={(datos) => actualizarDatos(sel, datos)} />
+                                <BlockForm tipo={bloques[sel].tipo} datos={bloques[sel].datos} onChange={(datos) => actualizarDatos(sel, datos)} subirImagen={subirImagen} />
                             </>
                         ) : (
                             <p className="bf-hint">Selecciona un bloque para editar su contenido.</p>

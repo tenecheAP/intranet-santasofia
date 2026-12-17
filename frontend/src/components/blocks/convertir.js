@@ -89,3 +89,52 @@ export function htmlABloques(html) {
     flush();
     return bloques;
 }
+
+// Serializa una lista de bloques a HTML "plano". Sirve como respaldo de `contenido`
+// (para el listado de noticias, buscador y compatibilidad) cuando el contenido se
+// edita por bloques. El render principal sigue usando BlockRenderer.
+const esc = (s) => String(s == null ? '' : s);
+
+export function bloquesAHtml(bloques) {
+    if (!Array.isArray(bloques) || bloques.length === 0) return '';
+    return bloques.map((b) => {
+        const d = (b && b.datos) || {};
+        switch (b && b.tipo) {
+            case 'encabezado': {
+                const n = Math.min(3, Math.max(1, parseInt(d.nivel, 10) || 2));
+                return `<h${n}>${esc(d.texto)}</h${n}>`;
+            }
+            case 'texto':
+                return esc(d.html);
+            case 'aviso':
+                return `<blockquote>${d.titulo ? `<strong>${esc(d.titulo)}:</strong> ` : ''}${esc(d.html)}</blockquote>`;
+            case 'lista': {
+                const tag = d.estilo === 'ol' ? 'ol' : 'ul';
+                return `<${tag}>${(d.items || []).map((it) => `<li>${esc(it)}</li>`).join('')}</${tag}>`;
+            }
+            case 'enlace':
+                return `<p><a href="${esc(d.url)}">${esc(d.texto || d.url)}</a></p>`;
+            case 'imagen':
+                return d.url ? `<figure><img src="${esc(d.url)}" alt="${esc(d.alt)}" />${d.pie ? `<figcaption>${esc(d.pie)}</figcaption>` : ''}</figure>` : '';
+            case 'divisor':
+                return '<hr />';
+            case 'cita':
+                return `<blockquote>${esc(d.html)}${d.autor ? ` — ${esc(d.autor)}` : ''}</blockquote>`;
+            case 'tabla': {
+                const cols = d.columnas || [];
+                const filas = d.filas || [];
+                const head = cols.length ? `<thead><tr>${cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead>` : '';
+                const body = `<tbody>${filas.map((f) => `<tr>${(f || []).map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+                return `<table>${head}${body}</table>`;
+            }
+            case 'columnas':
+                return `<div>${(d.columnas || []).map((col) => bloquesAHtml(col)).join('')}</div>`;
+            case 'video':
+                return d.url ? `<p><a href="${esc(d.url)}">Video</a></p>` : '';
+            case 'html':
+                return esc(d.codigo);
+            default:
+                return '';
+        }
+    }).join('\n');
+}
