@@ -234,3 +234,16 @@
         flex-direction: column;
     }
 }
+/* Enlace para editar la noticia (solo con permiso) */
+.edit-news-link {
+    display: inline-block;
+    margin-top: 0.75rem;
+    background: var(--color-primary, #145495);
+    color: #fff;
+    text-decoration: none;
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+.edit-news-link:hover { background: var(--color-accent, #007B80); }

@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import newsService from '../services/api/news.service';
+import { useAuth } from '../context/AuthContext';
 import './NewsDetail.css';
 import API_URL from '../config';
 import BlockRenderer from '../components/blocks/BlockRenderer';
 
 const NewsDetail = () => {
     const { id } = useParams();
+    const { isSuperuser, hasPermission } = useAuth();
     const [newsItem, setNewsItem] = useState(null);
     const [sidebarNews, setSidebarNews] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -74,6 +76,12 @@ const NewsDetail = () => {
                                     </span>
                                 )}
                             </div>
+
+                            {(isSuperuser() || hasPermission('noticias')) && (
+                                <Link to={`/admin/news?edit=${newsItem.id}`} className="edit-news-link">
+                                    ✎ Editar esta noticia
+                                </Link>
+                            )}
                         </header>
 
                         {newsItem.imagen_url && (

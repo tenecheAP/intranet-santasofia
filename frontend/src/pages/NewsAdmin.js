@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import newsService from '../services/api/news.service';
 import { useAuth } from '../context/AuthContext';
 import './SliderAdmin.css';
@@ -12,17 +13,21 @@ const formVacio = () => ({
     resumen: '',
     autor: '',
     imagen_url: '',
+    contenido: '',
     bloques: []
 });
 
 const NewsAdmin = () => {
     const { user, isSuperuser, hasPermission } = useAuth();
+    const [searchParams] = useSearchParams();
     const [news, setNews] = useState([]);
     const [loading, setLoading] = useState(true);
     const [formData, setFormData] = useState(formVacio());
+    const [modo, setModo] = useState('bloques'); // 'bloques' | 'html'
     const [imageFile, setImageFile] = useState(null);
     const [editingId, setEditingId] = useState(null);
     const [plantillas, setPlantillas] = useState([]);
+    const editAbierto = useRef(false);
 
     const cargarPlantillas = useCallback(async () => {
         try {
@@ -45,10 +50,38 @@ const NewsAdmin = () => {
         }
     }, []);
 
+    // Carga una noticia en el formulario. modoInicial: 'bloques' | 'html'
+    const abrirNoticia = useCallback((item, modoInicial) => {
+        const tieneBloques = Array.isArray(item.bloques) && item.bloques.length > 0;
+        setFormData({
+            titulo: item.titulo || '',
+            resumen: item.resumen || '',
+            autor: item.autor || '',
+            imagen_url: item.imagen_url || '',
+            contenido: item.contenido || '',
+            bloques: tieneBloques ? item.bloques : []
+        });
+        // Noticias ya guardadas: si nunca tuvieron bloques, se abren mostrando su
+        // contenido real (HTML) para editarlo sin perder nada.
+        setModo(modoInicial || (tieneBloques ? 'bloques' : 'html'));
+        setEditingId(item.id);
+        setImageFile(null);
+        window.scrollTo(0, 0);
+    }, []);
+
     useEffect(() => {
         fetchNews();
         cargarPlantillas();
     }, [fetchNews, cargarPlantillas]);
+
+    // Abrir directamente una noticia si se llega con ?edit=<id> (desde la página pública)
+    useEffect(() => {
+        const idParam = searchParams.get('edit');
+        if (idParam && !editAbierto.current && news.length > 0) {
+            const item = news.find(n => String(n.id) === String(idParam));
+            if (item) { abrirNoticia(item); editAbierto.current = true; }
+        }
+    }, [searchParams, news, abrirNoticia]);
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -59,24 +92,31 @@ const NewsAdmin = () => {
         setImageFile(e.target.files[0] || null);
     };
 
+    // Cambia entre edición visual (bloques) y HTML, convirtiendo en lo posible.
+    const cambiarModo = (nuevo) => {
+        if (nuevo === modo) return;
+        if (nuevo === 'html') {
+            // De bloques a HTML: se vuelca el contenido de los bloques como HTML editable.
+            if (formData.bloques.length > 0) {
+                setFormData(prev => ({ ...prev, contenido: bloquesAHtml(prev.bloques) }));
+            }
+        } else {
+            // De HTML a bloques (best effort).
+            if (formData.bloques.length === 0) {
+                setFormData(prev => ({ ...prev, bloques: htmlABloques(prev.contenido || '') }));
+            }
+        }
+        setModo(nuevo);
+    };
+
     const guardarPlantilla = async (nombre, descripcion) => {
-        await newsService.createPlantilla({
-            nombre,
-            descripcion,
-            bloques: JSON.stringify(formData.bloques)
-        });
+        await newsService.createPlantilla({ nombre, descripcion, bloques: JSON.stringify(formData.bloques) });
         await cargarPlantillas();
     };
-
     const actualizarPlantilla = async (id, nombre, descripcion) => {
-        await newsService.updatePlantilla(id, {
-            nombre,
-            descripcion,
-            bloques: JSON.stringify(formData.bloques)
-        });
+        await newsService.updatePlantilla(id, { nombre, descripcion, bloques: JSON.stringify(formData.bloques) });
         await cargarPlantillas();
     };
-
     const eliminarPlantilla = async (id) => {
         await newsService.deletePlantilla(id);
         await cargarPlantillas();
@@ -86,18 +126,29 @@ const NewsAdmin = () => {
         e.preventDefault();
 
         if (!formData.titulo.trim()) { alert('El título es obligatorio.'); return; }
-        if (!Array.isArray(formData.bloques) || formData.bloques.length === 0) {
-            alert('Agrega al menos un bloque de contenido (o usa una plantilla).');
-            return;
+        if (modo === 'html') {
+            if (!formData.contenido.trim()) { alert('Escribe el contenido de la noticia.'); return; }
+        } else {
+            if (!Array.isArray(formData.bloques) || formData.bloques.length === 0) {
+                alert('Agrega al menos un bloque de contenido (o usa una plantilla).');
+                return;
+            }
         }
 
         const data = new FormData();
         data.append('titulo', formData.titulo);
         data.append('autor', formData.autor || 'Admin');
         data.append('resumen', formData.resumen || '');
-        // Respaldo de contenido en HTML (listado, buscador y compatibilidad)
-        data.append('contenido', bloquesAHtml(formData.bloques));
-        data.append('bloques', JSON.stringify(formData.bloques));
+
+        if (modo === 'html') {
+            // Se guarda el HTML tal cual y se limpian los bloques (el detalle renderiza el HTML).
+            data.append('contenido', formData.contenido);
+            data.append('bloques', '[]');
+        } else {
+            data.append('bloques', JSON.stringify(formData.bloques));
+            // Respaldo de contenido en HTML (listado, buscador y compatibilidad)
+            data.append('contenido', bloquesAHtml(formData.bloques));
+        }
 
         if (imageFile) {
             data.append('imagen', imageFile);
@@ -121,29 +172,13 @@ const NewsAdmin = () => {
         }
     };
 
-    const handleEdit = (item) => {
-        // Si la noticia ya tiene bloques, se usan; si no (noticias antiguas),
-        // se convierte su HTML a bloques para poder editarla con plantillas.
-        let bloques = Array.isArray(item.bloques) ? item.bloques : [];
-        if (bloques.length === 0 && item.contenido) {
-            bloques = htmlABloques(item.contenido);
-        }
-        setFormData({
-            titulo: item.titulo || '',
-            resumen: item.resumen || '',
-            autor: item.autor || '',
-            imagen_url: item.imagen_url || '',
-            bloques
-        });
-        setEditingId(item.id);
-        setImageFile(null);
-        window.scrollTo(0, 0);
-    };
+    const handleEdit = (item) => abrirNoticia(item);
 
     const handleDelete = async (id) => {
         if (window.confirm('¿Estás seguro de eliminar esta noticia?')) {
             try {
                 await newsService.deleteNews(id);
+                if (String(editingId) === String(id)) handleCancel();
                 fetchNews();
             } catch (error) {
                 console.error('Error deleting news:', error);
@@ -155,6 +190,7 @@ const NewsAdmin = () => {
         setFormData(formVacio());
         setEditingId(null);
         setImageFile(null);
+        setModo('bloques');
     };
 
     if (!user || (!isSuperuser() && !hasPermission('noticias'))) {
@@ -218,22 +254,70 @@ const NewsAdmin = () => {
                 </div>
 
                 <div className="form-group">
-                    <label>Contenido (usa una plantilla y edita los bloques):</label>
-                    <p className="news-help">
-                        Elige una <strong>plantilla</strong> para empezar, agrega o quita bloques
-                        (título, texto, imagen, cita, tabla…). Puedes guardar tu propio diseño como plantilla
-                        nueva para reutilizarla en otras noticias.
-                    </p>
-                    <BlockEditor
-                        bloques={formData.bloques}
-                        onChange={(bloques) => setFormData(prev => ({ ...prev, bloques }))}
-                        puedeHtml={isSuperuser()}
-                        plantillasExtra={plantillas}
-                        onGuardarPlantilla={guardarPlantilla}
-                        onActualizarPlantilla={actualizarPlantilla}
-                        onEliminarPlantilla={eliminarPlantilla}
-                        subirImagen={newsService.uploadMedia}
-                    />
+                    <div className="news-content-head">
+                        <label>Contenido:</label>
+                        <div className="editor-mode-toggle">
+                            <button
+                                type="button"
+                                className={modo === 'bloques' ? 'active' : ''}
+                                onClick={() => cambiarModo('bloques')}
+                            >
+                                🧩 Edición visual
+                            </button>
+                            <button
+                                type="button"
+                                className={modo === 'html' ? 'active' : ''}
+                                onClick={() => cambiarModo('html')}
+                            >
+                                {'</>'} HTML
+                            </button>
+                        </div>
+                    </div>
+
+                    {editingId && (
+                        <p className="news-help">
+                            {modo === 'html'
+                                ? 'Estás editando el contenido tal como está guardado (HTML). Puedes corregirlo directamente o pulsar "Convertir a edición visual" para trabajarlo con plantillas y bloques.'
+                                : 'Contenido en bloques. Usa una plantilla y edita los bloques. Puedes cambiar a HTML en cualquier momento.'}
+                        </p>
+                    )}
+                    {!editingId && (
+                        <p className="news-help">
+                            Elige una <strong>plantilla</strong> y edita los bloques (título, texto, imagen, cita, tabla…).
+                            Puedes guardar tu diseño como plantilla nueva para reutilizarlo.
+                        </p>
+                    )}
+
+                    {modo === 'html' ? (
+                        <>
+                            <textarea
+                                name="contenido"
+                                value={formData.contenido}
+                                onChange={handleChange}
+                                rows="14"
+                                className="news-html-area"
+                                placeholder="Pega o edita aquí el HTML de la noticia (ej: <p>Texto…</p>)"
+                            />
+                            <button
+                                type="button"
+                                className="btn-convertir"
+                                onClick={() => cambiarModo('bloques')}
+                            >
+                                🔄 Convertir a edición visual (bloques)
+                            </button>
+                        </>
+                    ) : (
+                        <BlockEditor
+                            bloques={formData.bloques}
+                            onChange={(bloques) => setFormData(prev => ({ ...prev, bloques }))}
+                            puedeHtml={isSuperuser()}
+                            plantillasExtra={plantillas}
+                            onGuardarPlantilla={guardarPlantilla}
+                            onActualizarPlantilla={actualizarPlantilla}
+                            onEliminarPlantilla={eliminarPlantilla}
+                            subirImagen={newsService.uploadMedia}
+                        />
+                    )}
                 </div>
 
                 <div className="form-actions">
@@ -256,30 +340,39 @@ const NewsAdmin = () => {
                             <tr>
                                 <th>Img</th>
                                 <th>Título</th>
+                                <th>Contenido</th>
                                 <th>Fecha</th>
                                 <th>Acciones</th>
                             </tr>
                         </thead>
                         <tbody>
-                            {news.map((item) => (
-                                <tr key={item.id}>
-                                    <td>
-                                        {item.imagen_url && (
-                                            <img
-                                                src={item.imagen_url.startsWith('http') ? item.imagen_url : `${API_URL}${item.imagen_url}`}
-                                                alt="mini"
-                                                className="table-thumb"
-                                            />
-                                        )}
-                                    </td>
-                                    <td>{item.titulo}</td>
-                                    <td>{new Date(item.created_at || item.fecha_publicacion).toLocaleDateString()}</td>
-                                    <td>
-                                        <button onClick={() => handleEdit(item)} className="btn-edit">Editar</button>
-                                        <button onClick={() => handleDelete(item.id)} className="btn-delete">Eliminar</button>
-                                    </td>
-                                </tr>
-                            ))}
+                            {news.map((item) => {
+                                const conBloques = Array.isArray(item.bloques) && item.bloques.length > 0;
+                                return (
+                                    <tr key={item.id}>
+                                        <td>
+                                            {item.imagen_url && (
+                                                <img
+                                                    src={item.imagen_url.startsWith('http') ? item.imagen_url : `${API_URL}${item.imagen_url}`}
+                                                    alt="mini"
+                                                    className="table-thumb"
+                                                />
+                                            )}
+                                        </td>
+                                        <td>{item.titulo}</td>
+                                        <td>
+                                            <span className={`tipo-badge ${conBloques ? 'vis' : 'html'}`}>
+                                                {conBloques ? 'Visual' : 'HTML'}
+                                            </span>
+                                        </td>
+                                        <td>{new Date(item.created_at || item.fecha_publicacion).toLocaleDateString()}</td>
+                                        <td>
+                                            <button onClick={() => handleEdit(item)} className="btn-edit">Editar</button>
+                                            <button onClick={() => handleDelete(item.id)} className="btn-delete">Eliminar</button>
+                                        </td>
+                                    </tr>
+                                );
+                            })}
                         </tbody>
                     </table>
                 )}

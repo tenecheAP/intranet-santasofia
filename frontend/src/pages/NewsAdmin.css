@@ -193,3 +193,49 @@
     padding: 0.5rem 0.75rem;
     border-radius: 4px;
 }
+/* Editor dual Visual/HTML en noticias */
+.news-content-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 0.4rem;
+}
+
+.news-html-area {
+    width: 100%;
+    box-sizing: border-box;
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 0.85rem;
+    line-height: 1.6;
+    padding: 0.75rem;
+    border: 1px solid #cfd9e8;
+    border-radius: 8px;
+    resize: vertical;
+    min-height: 240px;
+}
+
+.btn-convertir {
+    margin-top: 0.6rem;
+    background: #eef2f8;
+    color: #12395e;
+    border: 1px solid #cfd9e8;
+    border-radius: 8px;
+    padding: 8px 14px;
+    cursor: pointer;
+    font-size: 0.85rem;
+}
+
+.btn-convertir:hover { background: #e3ebf6; }
+
+/* Badge de tipo de contenido en la lista */
+.tipo-badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+.tipo-badge.vis { background: #e6f4ea; color: #1e7e34; }
+.tipo-badge.html { background: #eef2f8; color: #425466; }
