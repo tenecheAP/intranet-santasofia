@@ -92,6 +92,16 @@ const deletePlantilla = async (id) => {
     }
 };
 
+const updatePlantilla = async (id, data) => {
+    try {
+        const response = await client.put(`/news/plantillas/${id}`, data);
+        return response.data;
+    } catch (error) {
+        console.error('Error updating plantilla:', error);
+        throw error;
+    }
+};
+
 // Subida de imágenes para los bloques (devuelve { url })
 const uploadMedia = async (file) => {
     try {
@@ -114,6 +124,7 @@ const newsService = {
     deleteNews,
     getPlantillas,
     createPlantilla,
+    updatePlantilla,
     deletePlantilla,
     uploadMedia
 };

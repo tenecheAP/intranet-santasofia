@@ -12,17 +12,20 @@ const newId = () => 'b' + Date.now().toString(36) + Math.random().toString(36).s
 // Editor de bloques. Props: bloques (array), onChange(bloques)
 //   plantillasExtra: plantillas guardadas en el servidor ([{ id, nombre, descripcion, bloques }])
 //   onGuardarPlantilla: (nombre, descripcion) => Promise  — habilita "Guardar como plantilla"
+//   onActualizarPlantilla: (id, nombre, descripcion) => Promise — habilita editar plantillas guardadas
 //   onEliminarPlantilla: (id) => Promise — habilita borrar plantillas del servidor
 //   subirImagen: (file) => Promise<{url}> — subida de imágenes usada por el bloque Imagen
 export default function BlockEditor({
     bloques = [], onChange, puedeHtml = false,
-    plantillasExtra = [], onGuardarPlantilla = null, onEliminarPlantilla = null, subirImagen = null
+    plantillasExtra = [], onGuardarPlantilla = null, onActualizarPlantilla = null,
+    onEliminarPlantilla = null, subirImagen = null
 }) {
     const [sel, setSel] = useState(bloques.length ? 0 : -1);
     const [menuAdd, setMenuAdd] = useState(false);
     const [menuTpl, setMenuTpl] = useState(false);
     const [nombreTpl, setNombreTpl] = useState('');
     const [descTpl, setDescTpl] = useState('');
+    const [editandoTplId, setEditandoTplId] = useState(null);
 
     const set = (arr) => onChange(arr);
 
@@ -61,21 +64,40 @@ export default function BlockEditor({
         setMenuTpl(false);
     };
     const guardarComoPlantilla = async () => {
-        if (!onGuardarPlantilla) return;
         if (!bloques.length) { alert('Agrega bloques antes de guardar una plantilla.'); return; }
         if (!nombreTpl.trim()) { alert('Escribe un nombre para la plantilla.'); return; }
         try {
-            await onGuardarPlantilla(nombreTpl.trim(), descTpl.trim());
-            setNombreTpl(''); setDescTpl('');
-            alert('Plantilla guardada. Ya puedes usarla en otras noticias.');
+            if (editandoTplId && onActualizarPlantilla) {
+                await onActualizarPlantilla(editandoTplId, nombreTpl.trim(), descTpl.trim());
+                setNombreTpl(''); setDescTpl(''); setEditandoTplId(null);
+                alert('Plantilla actualizada.');
+            } else if (onGuardarPlantilla) {
+                await onGuardarPlantilla(nombreTpl.trim(), descTpl.trim());
+                setNombreTpl(''); setDescTpl('');
+                alert('Plantilla guardada. Ya puedes usarla en otras noticias.');
+            }
         } catch (e) {
             alert('No se pudo guardar la plantilla: ' + (e.message || ''));
         }
     };
+    const editarPlantilla = (t) => {
+        // Carga la plantilla en el editor para modificarla y permite actualizarla.
+        aplicarPlantilla(t, 'reemplazar');
+        setEditandoTplId(t.id);
+        setNombreTpl(t.nombre || '');
+        setDescTpl(t.descripcion || '');
+        setMenuTpl(true);
+    };
+    const cancelarEdicionPlantilla = () => {
+        setEditandoTplId(null); setNombreTpl(''); setDescTpl('');
+    };
     const borrarPlantilla = async (id) => {
         if (!onEliminarPlantilla) return;
         if (!window.confirm('¿Eliminar esta plantilla?')) return;
-        try { await onEliminarPlantilla(id); } catch (e) { alert('No se pudo eliminar: ' + (e.message || '')); }
+        try {
+            await onEliminarPlantilla(id);
+            if (editandoTplId === id) cancelarEdicionPlantilla();
+        } catch (e) { alert('No se pudo eliminar: ' + (e.message || '')); }
     };
 
     const tiposDisponibles = TIPOS_BLOQUE.filter(t => t.tipo !== 'html' || puedeHtml);
@@ -134,6 +156,9 @@ export default function BlockEditor({
                                         <div className="blked-tpl-actions">
                                             <button type="button" onClick={() => aplicarPlantilla(t, 'reemplazar')}>Usar (reemplaza contenido)</button>
                                             <button type="button" onClick={() => aplicarPlantilla(t, 'agregar')}>Añadir al final</button>
+                                            {onActualizarPlantilla && (
+                                                <button type="button" onClick={() => editarPlantilla(t)}>✎ Editar</button>
+                                            )}
                                             {onEliminarPlantilla && (
                                                 <button type="button" className="danger" onClick={() => borrarPlantilla(t.id)}>Eliminar</button>
                                             )}
@@ -144,9 +169,11 @@ export default function BlockEditor({
                         </>
                     )}
 
-                    {onGuardarPlantilla && (
+                    {(onGuardarPlantilla || onActualizarPlantilla) && (
                         <div className="blked-tpl-save">
-                            <div className="blked-panel-subtitle">Guardar el contenido actual como plantilla</div>
+                            <div className="blked-panel-subtitle">
+                                {editandoTplId ? 'Editar la plantilla (cambia el nombre o los bloques)' : 'Guardar el contenido actual como plantilla'}
+                            </div>
                             <div className="blked-tpl-save-row">
                                 <input
                                     type="text"
@@ -160,7 +187,12 @@ export default function BlockEditor({
                                     value={descTpl}
                                     onChange={e => setDescTpl(e.target.value)}
                                 />
-                                <button type="button" className="blked-btn primary" onClick={guardarComoPlantilla}>💾 Guardar plantilla</button>
+                                <button type="button" className="blked-btn primary" onClick={guardarComoPlantilla}>
+                                    {editandoTplId ? '💾 Actualizar plantilla' : '💾 Guardar plantilla'}
+                                </button>
+                                {editandoTplId && (
+                                    <button type="button" className="blked-btn" onClick={cancelarEdicionPlantilla}>Cancelar</button>
+                                )}
                             </div>
                         </div>
                     )}

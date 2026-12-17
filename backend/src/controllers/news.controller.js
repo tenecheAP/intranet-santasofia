@@ -209,6 +209,47 @@ const deletePlantilla = async (req, res) => {
     }
 };
 
+const updatePlantilla = async (req, res) => {
+    const { id } = req.params;
+    const { nombre, descripcion } = req.body;
+    if (nombre !== undefined && !String(nombre).trim()) {
+        return res.status(400).json({ error: 'El nombre de la plantilla no puede estar vacío.' });
+    }
+    try {
+        const current = await pool.query('SELECT * FROM plantillas_noticias WHERE id = $1', [id]);
+        if (current.rows.length === 0) {
+            return res.status(404).json({ error: 'Plantilla no encontrada' });
+        }
+        const fila = current.rows[0];
+
+        // Los bloques solo se actualizan si el campo viene en la petición.
+        let bloques = Array.isArray(fila.bloques) ? fila.bloques : [];
+        if (req.body.bloques !== undefined) {
+            const parsed = parseBloques(req.body.bloques);
+            if (!parsed.ok) {
+                return res.status(400).json({ error: 'Bloques inválidos: ' + parsed.errors.join(' ') });
+            }
+            bloques = parsed.bloques;
+            const esSuper = req.user && req.user.rol === 'superuser';
+            if (!esSuper && contieneTipoBloque(bloques, 'html')) {
+                return res.status(403).json({ error: 'El bloque HTML solo está disponible para superusuario.' });
+            }
+        }
+
+        const newNombre = nombre !== undefined ? String(nombre).trim().slice(0, 120) : fila.nombre;
+        const newDesc = descripcion !== undefined ? String(descripcion).slice(0, 255) : fila.descripcion;
+
+        const result = await pool.query(
+            'UPDATE plantillas_noticias SET nombre = $1, descripcion = $2, bloques = $3 WHERE id = $4 RETURNING *',
+            [newNombre, newDesc, JSON.stringify(bloques), id]
+        );
+        res.json(result.rows[0]);
+    } catch (error) {
+        console.error('Error updating plantilla:', error);
+        res.status(500).json({ error: 'Error al actualizar la plantilla' });
+    }
+};
+
 module.exports = {
     getAllNews,
     getNewsById,
@@ -218,5 +259,6 @@ module.exports = {
     deleteNews,
     getPlantillas,
     createPlantilla,
+    updatePlantilla,
     deletePlantilla
 };

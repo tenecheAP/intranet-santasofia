@@ -44,6 +44,7 @@ router.get('/destacadas', newsController.getDestacadas);
 // Plantillas de noticias — declaradas ANTES de '/:id' para que no las capture la ruta genérica.
 router.get('/plantillas', newsController.getPlantillas);
 router.post('/plantillas', verifyToken, requirePermission('noticias'), newsController.createPlantilla);
+router.put('/plantillas/:id', verifyToken, requirePermission('noticias'), newsController.updatePlantilla);
 router.delete('/plantillas/:id', verifyToken, requirePermission('noticias'), newsController.deletePlantilla);
 
 // Subida de imágenes para el editor de bloques (devuelve la URL del archivo)

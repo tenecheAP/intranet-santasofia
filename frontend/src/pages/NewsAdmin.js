@@ -68,6 +68,15 @@ const NewsAdmin = () => {
         await cargarPlantillas();
     };
 
+    const actualizarPlantilla = async (id, nombre, descripcion) => {
+        await newsService.updatePlantilla(id, {
+            nombre,
+            descripcion,
+            bloques: JSON.stringify(formData.bloques)
+        });
+        await cargarPlantillas();
+    };
+
     const eliminarPlantilla = async (id) => {
         await newsService.deletePlantilla(id);
         await cargarPlantillas();
@@ -221,6 +230,7 @@ const NewsAdmin = () => {
                         puedeHtml={isSuperuser()}
                         plantillasExtra={plantillas}
                         onGuardarPlantilla={guardarPlantilla}
+                        onActualizarPlantilla={actualizarPlantilla}
                         onEliminarPlantilla={eliminarPlantilla}
                         subirImagen={newsService.uploadMedia}
                     />
