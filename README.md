@@ -334,7 +334,7 @@ Si necesitas desplegar desde GitHub a un servidor sin acceso directo a internet:
    docker compose --env-file .env.production -f docker-compose.prod.yml up -d
    ```
 
-📖 **Para instrucciones detalladas paso a paso, consulta: `ENTREGA_A_LUIS.md`**
+📖 **Las guías de entrega y despliegue están fuera del repositorio, en la carpeta `..\ENTREGA_INTRANET\`**
 
 ## 🔐 Seguridad
 
@@ -359,15 +359,13 @@ Para más información sobre el proyecto, consulta:
 
 ### 📚 Guías de Documentación
 - **`README.md`** - Este archivo (guía principal)
-- **`ENTREGA_A_LUIS.md`** - Entrega y despliegue (Docker)
-- **`CHECKLIST_DESPLIEGUE.md`** - Checklist de despliegue
+- **`ENTREGA_INTRANET/`** (fuera del repositorio) - Entrega a infraestructura y guía de operación
 - **`docs/BACKUP.md`** - Guía de backup y restauración
-- **`docs/CONFIGURAR_APLICATIVOS.md`** - Configurar los aplicativos
 - **`docs/GUIA_EDICION_DOCUMENTOS.md`** - Edición de documentos (admin)
 
 ### 🔧 Scripts Útiles
 - **`scripts/build-and-push.sh`** - Compila y publica las imágenes en Docker Hub
-- **Despliegue**: `docker compose -f docker-compose.prod.yml up -d` (ver `ENTREGA_A_LUIS.md`)
+- **Despliegue**: `docker compose -f docker-compose.prod.yml up -d` (ver la carpeta `..\ENTREGA_INTRANET\`)
 
 ### 🐳 Recursos Docker
 - Logs de Docker: `docker compose logs -f`

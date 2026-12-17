@@ -23,7 +23,6 @@ import Biomedica from './pages/Biomedica';
 import TalentoHumano from './pages/TalentoHumano';
 import Juridica from './pages/Juridica';
 import Financiera from './pages/Financiera';
-import PlaceholderPage from './pages/PlaceholderPage';
 import SliderAdmin from './pages/SliderAdmin';
 import AnuncioPage from './pages/AnuncioPage';
 import NewsPage from './pages/NewsPage';
