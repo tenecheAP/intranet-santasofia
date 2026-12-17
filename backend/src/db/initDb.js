@@ -235,7 +235,7 @@ async function initDb(maxRetries = 10, delayMs = 3000) {
                 `);
                 await client.query(`
                     INSERT INTO configuracion (clave, valor) VALUES
-                    ('intranet_vieja', '{"activo": true, "etiqueta": "Intranet antigua", "url": "http://intranet/intraweb/", "abrir_nueva": true, "ayuda": "Acceso a la intranet anterior. Solo funciona dentro de la red del Hospital."}')
+                    ('intranet_vieja', '{"activo": true, "etiqueta": "Intranet antigua", "url": "http://192.168.40.81/intraweb/", "abrir_nueva": true, "ayuda": "Acceso a la intranet anterior. Solo funciona dentro de la red del Hospital."}')
                     ON CONFLICT (clave) DO NOTHING;
                 `);
 

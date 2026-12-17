@@ -9,7 +9,7 @@ const CLAVE = 'intranet_vieja';
 const formInicial = {
     activo: true,
     etiqueta: 'Intranet antigua',
-    url: 'http://intranet/intraweb/',
+    url: 'http://192.168.40.81/intraweb/',
     abrir_nueva: true,
     ayuda: 'Acceso a la intranet anterior. Solo funciona dentro de la red del Hospital.'
 };
