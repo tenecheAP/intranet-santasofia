@@ -179,4 +179,12 @@ CREATE TABLE IF NOT EXISTS menu_items (
 
 CREATE INDEX IF NOT EXISTS idx_menu_items_seccion ON menu_items(seccion_id);
 
+-- Configuración editable por el administrador (clave/valor JSONB).
+-- Ej.: 'intranet_vieja' = { activo, etiqueta, url, abrir_nueva, ayuda }
+CREATE TABLE IF NOT EXISTS configuracion (
+    clave VARCHAR(60) PRIMARY KEY,
+    valor JSONB DEFAULT '{}',
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
 

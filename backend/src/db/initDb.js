@@ -225,6 +225,20 @@ async function initDb(maxRetries = 10, delayMs = 3000) {
                     console.log('[DB Auto-Init] Plantillas de noticias por defecto creadas.');
                 }
 
+                // Configuración editable por el administrador (p. ej. enlace a la intranet antigua).
+                await client.query(`
+                    CREATE TABLE IF NOT EXISTS configuracion (
+                        clave VARCHAR(60) PRIMARY KEY,
+                        valor JSONB DEFAULT '{}',
+                        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                    );
+                `);
+                await client.query(`
+                    INSERT INTO configuracion (clave, valor) VALUES
+                    ('intranet_vieja', '{"activo": true, "etiqueta": "Intranet antigua", "url": "http://intranet/intraweb/", "abrir_nueva": true, "ayuda": "Acceso a la intranet anterior. Solo funciona dentro de la red del Hospital."}')
+                    ON CONFLICT (clave) DO NOTHING;
+                `);
+
                 // 3. Asegurar superusuario inicial con contraseña segura hasheada y cambio obligatorio
                 const initialAdminPass = process.env.INITIAL_ADMIN_PASSWORD || 'SantaSofia.2026*';
                 const hashedAdminPass = hashPassword(initialAdminPass);

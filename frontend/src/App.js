@@ -37,6 +37,7 @@ import UsersAdmin from './pages/UsersAdmin';
 import PagesAdmin from './pages/PagesAdmin';
 import DirectorioAdmin from './pages/DirectorioAdmin';
 import SeccionesAdmin from './pages/SeccionesAdmin';
+import ConfigAdmin from './pages/ConfigAdmin';
 import DynamicPage from './pages/DynamicPage';
 import SearchResults from './pages/SearchResults';
 import ForceChangePasswordModal from './components/Auth/ForceChangePasswordModal';
@@ -93,6 +94,7 @@ function App() {
                 <Route path="/admin/paginas" element={<PagesAdmin />} />
                 <Route path="/admin/directorio" element={<DirectorioAdmin />} />
                 <Route path="/admin/secciones" element={<SeccionesAdmin />} />
+                <Route path="/admin/configuracion" element={<ConfigAdmin />} />
                 <Route path="/pagina/:slug" element={<DynamicPage />} />
                 <Route path="/anuncio/:id" element={<AnuncioPage />} />
                 <Route path="/noticias" element={<NewsPage />} />

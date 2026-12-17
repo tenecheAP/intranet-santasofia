@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import LoginModal from '../Auth/LoginModal';
-import { Mail, Headphones, Phone, Monitor, FileText, LifeBuoy } from 'lucide-react';
+import { Mail, Headphones, Phone, Monitor, FileText, LifeBuoy, Archive } from 'lucide-react';
 import SearchDropdown from '../Search/SearchDropdown';
 import './Header.css';
 import logo from '../../assets/icons/logo-con-letras-fondo-blanco.png';
@@ -10,6 +10,7 @@ import almeraLogo from '../../assets/icons/almera.png';
 import * as dbService from '../../services/api/db.service';
 import pagesService from '../../services/api/pages.service';
 import seccionesService from '../../services/api/secciones.service';
+import configService from '../../services/api/config.service';
 
 const STATIC_PAGE_SLUGS = new Set([
   'inicio',
@@ -32,6 +33,7 @@ function Header() {
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [dynamicPages, setDynamicPages] = useState([]);
   const [menuSecciones, setMenuSecciones] = useState([]);
+  const [intranetVieja, setIntranetVieja] = useState(null);
   const headerRef = useRef(null);
 
   // Mantiene --header-height sincronizada con la altura real del header fijo.
@@ -67,6 +69,14 @@ function Header() {
       .then(data => {
         if (Array.isArray(data)) setMenuSecciones(data);
       })
+      .catch(() => {});
+  }, []);
+
+  // Enlace configurable a la intranet antigua (editable por el administrador).
+  // Si está desactivado o sin URL, no se muestra el icono.
+  useEffect(() => {
+    configService.getConfig('intranet_vieja')
+      .then(data => { if (data && typeof data === 'object') setIntranetVieja(data); })
       .catch(() => {});
   }, []);
 
@@ -150,6 +160,18 @@ function Header() {
             <Monitor size={20} />
           </Link>
 
+          {intranetVieja && intranetVieja.activo && intranetVieja.url && (
+            <a
+              href={intranetVieja.url}
+              target={intranetVieja.abrir_nueva === false ? undefined : '_blank'}
+              rel="noopener noreferrer"
+              className="action-icon-btn intranet-action"
+              title={intranetVieja.etiqueta || 'Intranet antigua'}
+            >
+              <Archive size={20} />
+            </a>
+          )}
+
           <a
             href="https://mail.google.com/"
             target="_blank"
@@ -226,6 +248,11 @@ function Header() {
                   {isSuperuser && isSuperuser() && (
                     <Link to="/admin/secciones" className="dropdown-item">
                       <i className="fas fa-bars"></i> Secciones del Menú
+                    </Link>
+                  )}
+                  {isSuperuser && isSuperuser() && (
+                    <Link to="/admin/configuracion" className="dropdown-item">
+                      <i className="fas fa-gear"></i> Configuración del sitio
                     </Link>
                   )}
                   {((isSuperuser && isSuperuser()) || (hasPermission && hasPermission('directorio'))) && (
