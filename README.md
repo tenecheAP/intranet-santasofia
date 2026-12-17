@@ -334,7 +334,7 @@ Si necesitas desplegar desde GitHub a un servidor sin acceso directo a internet:
    docker compose --env-file .env.production -f docker-compose.prod.yml up -d
    ```
 
-📖 **Las guías de entrega y despliegue están fuera del repositorio, en la carpeta `..\ENTREGA_INTRANET\`**
+📖 **Las guías de entrega están fuera del repositorio: `..\ENTREGA_INTRANET\` (lo que se entrega a infraestructura) y `..\INTRANET_OTROS\` (guía de operación y material archivado).**
 
 ## 🔐 Seguridad
 
@@ -359,7 +359,7 @@ Para más información sobre el proyecto, consulta:
 
 ### 📚 Guías de Documentación
 - **`README.md`** - Este archivo (guía principal)
-- **`ENTREGA_INTRANET/`** (fuera del repositorio) - Entrega a infraestructura y guía de operación
+- **`ENTREGA_INTRANET/`** (fuera del repositorio) - Documento de entrega a infraestructura
 - **`docs/BACKUP.md`** - Guía de backup y restauración
 - **`docs/GUIA_EDICION_DOCUMENTOS.md`** - Edición de documentos (admin)
 
