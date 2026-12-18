@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Archive, Save, ExternalLink, AlertTriangle } from 'lucide-react';
+import { Archive, Save, ExternalLink, AlertTriangle, KeyRound } from 'lucide-react';
 import configService from '../services/api/config.service';
 import { useAuth } from '../context/AuthContext';
 import './ConfigAdmin.css';
@@ -20,6 +20,9 @@ const ConfigAdmin = () => {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [toast, setToast] = useState(null);
+    const [formPol, setFormPol] = useState({ activo: true, limite_ingresos: 5 });
+    const [savingPol, setSavingPol] = useState(false);
+    const [toastPol, setToastPol] = useState(null);
 
     useEffect(() => {
         (async () => {
@@ -32,6 +35,13 @@ const ConfigAdmin = () => {
                         url: data.url || '',
                         abrir_nueva: data.abrir_nueva !== false,
                         ayuda: data.ayuda || ''
+                    });
+                }
+                const pol = await configService.getConfig('politica_password');
+                if (pol && typeof pol === 'object') {
+                    setFormPol({
+                        activo: pol.activo !== false,
+                        limite_ingresos: parseInt(pol.limite_ingresos, 10) || 5
                     });
                 }
             } catch (e) {
@@ -60,6 +70,21 @@ const ConfigAdmin = () => {
             setTimeout(() => setToast(null), 4000);
         } finally {
             setSaving(false);
+        }
+    };
+
+    const guardarPolitica = async (e) => {
+        e.preventDefault();
+        setSavingPol(true);
+        try {
+            await configService.updateConfig('politica_password', formPol);
+            setToastPol({ tipo: 'ok', texto: 'Política de contraseña guardada.' });
+            setTimeout(() => setToastPol(null), 3500);
+        } catch (err) {
+            setToastPol({ tipo: 'error', texto: 'No se pudo guardar: ' + (err.message || '') });
+            setTimeout(() => setToastPol(null), 4000);
+        } finally {
+            setSavingPol(false);
         }
     };
 
@@ -158,6 +183,46 @@ const ConfigAdmin = () => {
                     </button>
                     {toast && (
                         <span className={`config-toast ${toast.tipo}`}>{toast.texto}</span>
+                    )}
+                </div>
+            </form>
+
+            <form className="config-card" onSubmit={guardarPolitica}>
+                <div className="config-card-head">
+                    <span className="config-ico"><KeyRound size={22} /></span>
+                    <div>
+                        <h2>Política de contraseña del admin</h2>
+                        <p>Mientras el administrador conserve la contraseña inicial, se le avisa en cada ingreso y se le obliga a cambiarla al llegar al límite de ingresos.</p>
+                    </div>
+                </div>
+
+                <label className="config-toggle">
+                    <input
+                        type="checkbox"
+                        checked={formPol.activo}
+                        onChange={e => setFormPol(p => ({ ...p, activo: e.target.checked }))}
+                    />
+                    <span>Aplicar la política</span>
+                </label>
+
+                <div className="config-field">
+                    <label>Número de ingresos antes de obligar el cambio</label>
+                    <input
+                        type="number"
+                        min="1"
+                        max="100"
+                        value={formPol.limite_ingresos}
+                        onChange={e => setFormPol(p => ({ ...p, limite_ingresos: parseInt(e.target.value, 10) || 5 }))}
+                    />
+                    <small>Por defecto 5. Solo aplica mientras la contraseña inicial no se haya cambiado.</small>
+                </div>
+
+                <div className="config-actions">
+                    <button type="submit" className="config-save" disabled={savingPol}>
+                        <Save size={18} /> {savingPol ? 'Guardando…' : 'Guardar política'}
+                    </button>
+                    {toastPol && (
+                        <span className={`config-toast ${toastPol.tipo}`}>{toastPol.texto}</span>
                     )}
                 </div>
             </form>

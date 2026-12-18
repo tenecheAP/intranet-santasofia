@@ -56,7 +56,11 @@ export const AuthProvider = ({ children }) => {
             await authService.changePassword(currentPassword, newPassword);
             const updatedUser = {
                 ...user,
-                debe_cambiar_password: false
+                debe_cambiar_password: false,
+                password_inicial: false,
+                ingresos: 0,
+                restantes: null,
+                aviso_password: null
             };
             setUser(updatedUser);
             localStorage.setItem('user', JSON.stringify(updatedUser));

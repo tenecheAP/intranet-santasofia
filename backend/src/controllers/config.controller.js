@@ -5,7 +5,7 @@ const pool = require('../db/pool');
  * Hoy administra el enlace "Intranet antigua" que aparece como icono en el Header.
  */
 
-const CLAVES_VALIDAS = new Set(['intranet_vieja']);
+const CLAVES_VALIDAS = new Set(['intranet_vieja', 'politica_password']);
 
 const DEFAULTS = {
     intranet_vieja: {
@@ -14,6 +14,10 @@ const DEFAULTS = {
         url: '',
         abrir_nueva: true,
         ayuda: 'Acceso a la intranet anterior. Solo funciona dentro de la red del Hospital.'
+    },
+    politica_password: {
+        activo: true,
+        limite_ingresos: 5
     }
 };
 
@@ -37,8 +41,24 @@ function normalizarIntranetVieja(v) {
     };
 }
 
+/**
+ * Política de contraseña: cambio obligatorio del admin tras N ingresos
+ * mientras siga usando la contraseña inicial.
+ */
+function normalizarPoliticaPassword(v) {
+    const o = (v && typeof v === 'object') ? v : {};
+    let limite = parseInt(o.limite_ingresos, 10);
+    if (!Number.isFinite(limite) || limite < 1) limite = 5;
+    if (limite > 100) limite = 100;
+    return {
+        activo: o.activo === true || o.activo === 'true',
+        limite_ingresos: limite
+    };
+}
+
 const NORMALIZADORES = {
-    intranet_vieja: normalizarIntranetVieja
+    intranet_vieja: normalizarIntranetVieja,
+    politica_password: normalizarPoliticaPassword
 };
 
 const getConfig = async (req, res) => {

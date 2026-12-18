@@ -63,6 +63,7 @@ const ForceChangePasswordModal = () => {
                     <p>
                         Hola, <strong>{user.nombre || user.username}</strong>. Por motivos de seguridad institucional, 
                         es obligatorio cambiar tu contraseña inicial o temporal antes de continuar navegando en la plataforma.
+                        {user.limite_password ? ` Alcanzaste el límite de ${user.limite_password} ingresos con la contraseña inicial.` : ''}
                     </p>
                 </div>
 

@@ -9,6 +9,8 @@ CREATE TABLE IF NOT EXISTS usuarios (
     accesos_rapidos JSONB DEFAULT '[]',
     activo BOOLEAN DEFAULT TRUE,
     debe_cambiar_password BOOLEAN DEFAULT FALSE,
+    ingresos INTEGER DEFAULT 0,
+    password_inicial BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );

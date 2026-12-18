@@ -3,6 +3,22 @@ const { hashPassword, verifyPassword } = require('../utils/security');
 const { generateToken } = require('../middleware/auth.middleware');
 
 /**
+ * Lee la política de contraseña del panel (tabla configuracion) con default seguro.
+ */
+async function getPoliticaPassword() {
+    try {
+        const r = await pool.query("SELECT valor FROM configuracion WHERE clave = 'politica_password'");
+        if (r.rows.length > 0) {
+            const v = r.rows[0].valor || {};
+            let limite = parseInt(v.limite_ingresos, 10);
+            if (!Number.isFinite(limite) || limite < 1) limite = 5;
+            return { activo: v.activo !== false, limite };
+        }
+    } catch (e) { /* tabla/valor ausente: usar default */ }
+    return { activo: true, limite: 5 };
+}
+
+/**
  * Iniciar sesión con usuario y contraseña
  */
 const login = async (req, res) => {
@@ -45,6 +61,28 @@ const login = async (req, res) => {
 
         const token = generateToken(user);
 
+        // Política de contraseña del admin: aviso desde el 1er ingreso y forzado al límite,
+        // mientras siga usando la contraseña inicial (aún sin cambiar).
+        let restantes = null;
+        let limitePassword = null;
+        let avisoPassword = null;
+        if (user.rol === 'superuser' && user.password_inicial) {
+            const politica = await getPoliticaPassword();
+            if (politica.activo) {
+                limitePassword = politica.limite;
+                const nuevosIngresos = (user.ingresos || 0) + 1;
+                restantes = Math.max(0, politica.limite - nuevosIngresos);
+                if (nuevosIngresos >= politica.limite) {
+                    await pool.query('UPDATE usuarios SET ingresos = $1, debe_cambiar_password = true WHERE id = $2', [nuevosIngresos, user.id]);
+                    user.debe_cambiar_password = true;
+                } else {
+                    await pool.query('UPDATE usuarios SET ingresos = $1 WHERE id = $2', [nuevosIngresos, user.id]);
+                    avisoPassword = `Aviso: deberás cambiar tu contraseña en ${restantes} ingreso(s); será obligatorio en el ingreso N°${politica.limite}.`;
+                }
+                user.ingresos = nuevosIngresos;
+            }
+        }
+
         res.json({
             token,
             user: {
@@ -53,7 +91,11 @@ const login = async (req, res) => {
                 nombre: user.nombre,
                 rol: user.rol,
                 permisos: user.permisos || {},
-                debe_cambiar_password: !!user.debe_cambiar_password
+                debe_cambiar_password: !!user.debe_cambiar_password,
+                ingresos: user.ingresos || 0,
+                restantes,
+                limite_password: limitePassword,
+                aviso_password: avisoPassword
             }
         });
     } catch (error) {
@@ -114,7 +156,7 @@ const changePassword = async (req, res) => {
 
         const newHash = hashPassword(newPassword);
         await pool.query(
-            'UPDATE usuarios SET password = $1, debe_cambiar_password = false, updated_at = CURRENT_TIMESTAMP WHERE id = $2',
+            'UPDATE usuarios SET password = $1, debe_cambiar_password = false, password_inicial = false, ingresos = 0, updated_at = CURRENT_TIMESTAMP WHERE id = $2',
             [newHash, req.user.id]
         );
 

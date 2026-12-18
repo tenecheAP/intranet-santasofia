@@ -288,6 +288,16 @@ function Header() {
         </div>
       </header>
 
+      {user && user.aviso_password && !user.debe_cambiar_password && (
+        <div style={{
+          background: '#fef3c7', color: '#92400e', borderBottom: '1px solid #fcd34d',
+          padding: '7px 16px', fontSize: '13.5px', display: 'flex', alignItems: 'center', gap: '8px'
+        }}>
+          <i className="fas fa-triangle-exclamation"></i>
+          <span>{user.aviso_password}</span>
+        </div>
+      )}
+
       <LoginModal isOpen={isLoginOpen} onClose={() => setIsLoginOpen(false)} />
 
       <nav className="main-navbar">

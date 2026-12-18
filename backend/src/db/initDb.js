@@ -162,6 +162,8 @@ async function initDb(maxRetries = 10, delayMs = 3000) {
                     ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS accesos_rapidos JSONB DEFAULT '[]';
                     ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS activo BOOLEAN DEFAULT TRUE;
                     ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS debe_cambiar_password BOOLEAN DEFAULT FALSE;
+                    ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS ingresos INTEGER DEFAULT 0;
+                    ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS password_inicial BOOLEAN DEFAULT FALSE;
                     ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
                 `);
 
@@ -235,7 +237,8 @@ async function initDb(maxRetries = 10, delayMs = 3000) {
                 `);
                 await client.query(`
                     INSERT INTO configuracion (clave, valor) VALUES
-                    ('intranet_vieja', '{"activo": true, "etiqueta": "Intranet antigua", "url": "http://192.168.40.81/intraweb/", "abrir_nueva": true, "ayuda": "Acceso a la intranet anterior. Solo funciona dentro de la red del Hospital."}')
+                    ('intranet_vieja', '{"activo": true, "etiqueta": "Intranet antigua", "url": "http://192.168.40.81/intraweb/", "abrir_nueva": true, "ayuda": "Acceso a la intranet anterior. Solo funciona dentro de la red del Hospital."}'),
+                    ('politica_password', '{"activo": true, "limite_ingresos": 5}')
                     ON CONFLICT (clave) DO NOTHING;
                 `);
 
@@ -246,10 +249,10 @@ async function initDb(maxRetries = 10, delayMs = 3000) {
                 const adminRes = await client.query("SELECT id, password, debe_cambiar_password FROM usuarios WHERE LOWER(username) = 'admin'");
                 if (adminRes.rows.length === 0) {
                     await client.query(`
-                        INSERT INTO usuarios (username, password, nombre, rol, permisos, activo, debe_cambiar_password)
-                        VALUES ('admin', $1, 'Super Administrador', 'superuser', '{"secciones":["*"],"categorias_documentos":["*"]}', true, true)
+                        INSERT INTO usuarios (username, password, nombre, rol, permisos, activo, debe_cambiar_password, password_inicial)
+                        VALUES ('admin', $1, 'Super Administrador', 'superuser', '{"secciones":["*"],"categorias_documentos":["*"]}', true, false, true)
                     `, [hashedAdminPass]);
-                    console.log('[DB Auto-Init] Superusuario inicial "admin" creado con cambio de contraseña obligatorio.');
+                    console.log('[DB Auto-Init] Superusuario inicial "admin" creado (política de cambio de contraseña por ingresos).');
                 } else {
                     const adminUser = adminRes.rows[0];
                     // Contraseña conocida legada que pudo quedar sembrada por seeds.sql antiguos
@@ -262,10 +265,10 @@ async function initDb(maxRetries = 10, delayMs = 3000) {
                     if (matchesConfigured || matchesLegacyDefault) {
                         await client.query(`
                             UPDATE usuarios 
-                            SET password = $1, rol = 'superuser', permisos = '{"secciones":["*"],"categorias_documentos":["*"]}', activo = true, debe_cambiar_password = true
+                            SET password = $1, rol = 'superuser', permisos = '{"secciones":["*"],"categorias_documentos":["*"]}', activo = true, debe_cambiar_password = false, password_inicial = true, ingresos = 0
                             WHERE id = $2
                         `, [hashedAdminPass, adminUser.id]);
-                        console.log('[DB Auto-Init] Usuario "admin" reconfigurado con la contraseña inicial y cambio obligatorio.');
+                        console.log('[DB Auto-Init] Usuario "admin" reconfigurado con la contraseña inicial (política de cambio por ingresos).');
                     } else {
                         console.log('[DB Auto-Init] Usuario "admin" ya tiene contraseña personalizada; no se modifica.');
                     }
