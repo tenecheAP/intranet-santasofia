@@ -255,6 +255,11 @@ function Header() {
                       <i className="fas fa-gear"></i> Configuración del sitio
                     </Link>
                   )}
+                  {isSuperuser && isSuperuser() && (
+                    <Link to="/admin/archivos" className="dropdown-item">
+                      <i className="fas fa-folder-tree"></i> Gestor de Archivos
+                    </Link>
+                  )}
                   {((isSuperuser && isSuperuser()) || (hasPermission && hasPermission('directorio'))) && (
                     <Link to="/admin/directorio" className="dropdown-item">
                       <i className="fas fa-phone"></i> Gestionar Directorio
