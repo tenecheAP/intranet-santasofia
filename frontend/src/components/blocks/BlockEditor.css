@@ -92,6 +92,15 @@
 .blked-tpl-actions button.danger { background: #fdeaea; color: #c0392b; border: 1px solid #f3c6c6; flex: 0 0 auto; }
 .blked-tpl-actions button.danger:hover { background: #f8d7d7; }
 
+/* Fase 3: vista previa en vivo */
+.blked-btn.active { background: #0056b3; color: #fff; border-color: #0056b3; }
+.blked-edit-preview { margin-top: 14px; border-top: 1px dashed #cfd9e8; padding-top: 10px; }
+.blked-edit-preview-title { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #8a8a8a; margin-bottom: 6px; }
+.blked-edit-preview-body { border: 1px solid #e3e9f2; border-radius: 8px; padding: 10px; background: #fff; }
+.blked-preview-live { margin-top: 16px; border: 1px solid #cfd9e8; border-radius: 10px; overflow: hidden; }
+.blked-preview-live-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; background: #eef4fb; font-weight: 700; color: #12395e; }
+.blked-preview-live-body { padding: 16px; background: #fff; max-height: 70vh; overflow-y: auto; }
+
 /* Subsecciones dentro del bloque "Sección" */
 .bf-subbloque { border: 1px solid #cfd9e8; border-radius: 8px; padding: 10px; margin: 8px 0; background: #f8fbfe; }
 .bf-subbloque-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }

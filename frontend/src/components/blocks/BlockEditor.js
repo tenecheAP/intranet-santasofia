@@ -26,6 +26,7 @@ export default function BlockEditor({
     const [nombreTpl, setNombreTpl] = useState('');
     const [descTpl, setDescTpl] = useState('');
     const [editandoTplId, setEditandoTplId] = useState(null);
+    const [verVisitante, setVerVisitante] = useState(false);
 
     const set = (arr) => onChange(arr);
 
@@ -107,6 +108,7 @@ export default function BlockEditor({
             <div className="blked-toolbar">
                 <button type="button" className="blked-btn primary" onClick={() => { setMenuAdd(v => !v); setMenuTpl(false); }}>+ Agregar bloque</button>
                 <button type="button" className="blked-btn" onClick={() => { setMenuTpl(v => !v); setMenuAdd(false); }}>📋 Plantillas</button>
+                <button type="button" className={`blked-btn ${verVisitante ? 'active' : ''}`} onClick={() => setVerVisitante(v => !v)} title="Ver la página como la vería un visitante">👁 Ver como visitante</button>
                 <span className="blked-count">{bloques.length} bloque(s)</span>
             </div>
 
@@ -249,6 +251,12 @@ export default function BlockEditor({
                             <>
                                 <div className="blked-edit-head">Editar: <strong>{nombreTipo(bloques[sel].tipo)}</strong></div>
                                 <BlockForm tipo={bloques[sel].tipo} datos={bloques[sel].datos} onChange={(datos) => actualizarDatos(sel, datos)} subirImagen={subirImagen} />
+                                <div className="blked-edit-preview">
+                                    <div className="blked-edit-preview-title">Vista previa de este bloque</div>
+                                    <div className="blked-edit-preview-body">
+                                        <BlockRenderer bloques={[bloques[sel]]} />
+                                    </div>
+                                </div>
                             </>
                         ) : (
                             <p className="bf-hint">Selecciona un bloque para editar su contenido.</p>
@@ -257,13 +265,16 @@ export default function BlockEditor({
                 </div>
             )}
 
-            {bloques.length > 0 && (
-                <details className="blked-preview">
-                    <summary>Vista previa</summary>
-                    <div className="blked-preview-body">
+            {bloques.length > 0 && verVisitante && (
+                <div className="blked-preview-live">
+                    <div className="blked-preview-live-head">
+                        <span>👁 Vista como visitante</span>
+                        <button type="button" className="blked-btn" onClick={() => setVerVisitante(false)}>Cerrar ✕</button>
+                    </div>
+                    <div className="blked-preview-live-body">
                         <BlockRenderer bloques={bloques} />
                     </div>
-                </details>
+                </div>
             )}
         </div>
     );
