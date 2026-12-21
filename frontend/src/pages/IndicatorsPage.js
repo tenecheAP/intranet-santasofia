@@ -1,6 +1,6 @@
-import React, { useState, useMemo } from 'react';
-import { FileText, Folder, Calendar, ArrowLeft, Search, ExternalLink, FileSpreadsheet } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState, useMemo, useEffect } from 'react';
+import { Folder, Calendar, ArrowLeft, Search, ExternalLink, FileSpreadsheet } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 import './IndicatorsPage.css';
 
 const YEARS = [
@@ -157,18 +157,27 @@ const INDICATOR_GROUPS = [
 ];
 
 const IndicatorsPage = () => {
-    const [selectedYear, setSelectedYear] = useState(null);
+    const [searchParams, setSearchParams] = useSearchParams();
     const [searchTerm, setSearchTerm] = useState('');
-    const navigate = useNavigate();
+
+    // El año seleccionado se deriva de la URL (?y=<año>). Así, al pulsar
+    // "Indicadores" en el header (que va a /indicadores SIN parámetros) siempre
+    // se vuelve al listado inicial de años, aunque ya estuvieras dentro de uno.
+    const selectedYear = useMemo(() => {
+        const y = searchParams.get('y');
+        return y ? (YEARS.find(item => String(item.year) === y) || null) : null;
+    }, [searchParams]);
+
+    // Limpia la búsqueda al cambiar de nivel (entrar a un año o volver al listado).
+    useEffect(() => { setSearchTerm(''); }, [selectedYear]);
 
     const handleYearClick = (yearItem) => {
-        setSelectedYear(yearItem);
-        setSearchTerm('');
+        setSearchParams({ y: String(yearItem.year) });
         window.scrollTo(0, 0);
     };
 
     const handleBack = () => {
-        setSelectedYear(null);
+        setSearchParams({});
     };
 
     // Dashboard Helper Functions for 2025
@@ -329,12 +338,15 @@ const IndicatorsPage = () => {
                                                         <tr key={itemIdx}>
                                                             <td className="col-name">{item}</td>
                                                             <td className="col-action">
-                                                                <Link
-                                                                    to={`/documental?q=${item} ${selectedYear.year}`}
+                                                                <a
+                                                                    href={FILE_BASE_URL}
+                                                                    target="_blank"
+                                                                    rel="noopener noreferrer"
                                                                     className="btn-open"
+                                                                    title="Abrir la carpeta base de Indicadores en el servidor de archivos"
                                                                 >
                                                                     <ExternalLink size={16} /> Abrir
-                                                                </Link>
+                                                                </a>
                                                                 <button
                                                                     className="btn-copy"
                                                                     onClick={(e) => {
