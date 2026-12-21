@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import filesService from '../services/api/files.service';
+import API_URL from '../config';
 import {
     Folder, FolderPlus, FileText, Upload, Pencil, Trash2, Search,
     RefreshCw, Replace, ChevronRight, Home, X, Download, FolderTree
@@ -188,7 +189,7 @@ const FileManagerAdmin = () => {
                                     <span className="fm-row-dir">{item.ruta.slice(0, item.ruta.lastIndexOf('/'))}</span>
                                     <span className="fm-row-size">{fmtTamano(item.tamano)}</span>
                                     <div className="fm-row-actions">
-                                        <a className="fm-icon-btn" href={item.url} target="_blank" rel="noopener noreferrer" title="Abrir"><Download size={15} /></a>
+                                        <a className="fm-icon-btn" href={`${API_URL}${item.url}`} target="_blank" rel="noopener noreferrer" title="Abrir"><Download size={15} /></a>
                                         <button className="fm-icon-btn" onClick={() => { irA(item.ruta.slice(0, item.ruta.lastIndexOf('/'))); }} title="Ir a la carpeta"><Folder size={15} /></button>
                                     </div>
                                 </div>
@@ -221,7 +222,7 @@ const FileManagerAdmin = () => {
                                 {data.archivos.map(f => (
                                     <tr key={f.ruta}>
                                         <td className="fm-td-name">
-                                            <FileText size={16} className="fm-row-icon" /> <a href={f.url} target="_blank" rel="noopener noreferrer">{f.nombre}</a>
+                                            <FileText size={16} className="fm-row-icon" /> <a href={`${API_URL}${f.url}`} target="_blank" rel="noopener noreferrer">{f.nombre}</a>
                                         </td>
                                         <td>{fmtTamano(f.tamano)}</td>
                                         <td>{fmtFecha(f.modificado)}</td>
