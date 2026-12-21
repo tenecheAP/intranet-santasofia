@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-// react-router-dom used via anchor tags for external links in this component
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import pagesService from '../services/api/pages.service';
 import seccionesService from '../services/api/secciones.service';
@@ -11,7 +11,7 @@ import {
 import './PagesAdmin.css';
 import API_URL from '../config';
 import BlockEditor from '../components/blocks/BlockEditor';
-import { htmlABloques } from '../components/blocks/convertir';
+import { htmlABloques, bloquesAHtml } from '../components/blocks/convertir';
 
 /* ============================================================
    Constantes
@@ -232,6 +232,8 @@ const defaultForm = () => ({
    ============================================================ */
 export default function PagesAdmin() {
     const { isSuperuser, hasPermission } = useAuth();
+    const [searchParams, setSearchParams] = useSearchParams();
+    const navigate = useNavigate();
 
     // ---- Data state ----
     const [pages, setPages] = useState([]);
@@ -302,6 +304,21 @@ export default function PagesAdmin() {
     }, []);
 
     useEffect(() => { loadPages(); }, [loadPages]);
+
+    // Abre DIRECTAMENTE la página indicada en ?edit=<id> (botón "Editar Contenido" de la
+    // página pública). Va antes del guard de permisos para respetar el orden de hooks;
+    // el propio efecto comprueba el permiso.
+    const editFromUrlRef = useRef(false);
+    useEffect(() => {
+        if (!(isSuperuser() || hasPermission('paginas'))) return;
+        const editId = searchParams.get('edit');
+        if (!editId || editFromUrlRef.current || !pages.length) return;
+        const page = pages.find(p => String(p.id) === editId);
+        if (!page) return;
+        editFromUrlRef.current = true;
+        openEdit(page);
+        setSearchParams({}, { replace: true });
+    }, [pages, searchParams, setSearchParams]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // ---- Guard ----
     if (!isSuperuser() && !hasPermission('paginas')) {
@@ -500,7 +517,9 @@ export default function PagesAdmin() {
             fd.append('slug', form.slug.trim());
             fd.append('subtitulo', form.subtitulo.trim());
             fd.append('seccion', form.seccion);
-            fd.append('contenido', form.contenido || '');
+            // En modo visual, el HTML (contenido) se REGENERA desde los bloques para que
+            // refleje exactamente lo editado (y sirva de respaldo a buscador/listados).
+            fd.append('contenido', form.modo === 'visual' ? bloquesAHtml(form.bloques || []) : (form.contenido || ''));
             fd.append('bloques', JSON.stringify(form.modo === 'visual' ? (form.bloques || []) : []));
             fd.append('publicado', form.publicado ? 'true' : 'false');
             fd.append('destacado', form.destacado ? 'true' : 'false');
@@ -734,9 +753,21 @@ export default function PagesAdmin() {
                                 <FileText size={20} />
                                 {editingId ? 'Editar Página' : 'Nueva Página'}
                             </h2>
-                            <button className="modal-close-btn" onClick={() => setShowModal(false)}>
-                                <X size={22} />
-                            </button>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                                {editingId && form.slug && (
+                                    <button
+                                        type="button"
+                                        className="btn-secondary"
+                                        onClick={() => navigate(`/pagina/${form.slug}`)}
+                                        title="Ver la página como visitante"
+                                    >
+                                        <ExternalLink size={15} /> Volver a la página
+                                    </button>
+                                )}
+                                <button className="modal-close-btn" onClick={() => setShowModal(false)}>
+                                    <X size={22} />
+                                </button>
+                            </div>
                         </div>
 
                         <form onSubmit={handleSubmit}>
