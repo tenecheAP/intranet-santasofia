@@ -70,6 +70,8 @@ function Header() {
   const [menuSecciones, setMenuSecciones] = useState([]);
   const [intranetVieja, setIntranetVieja] = useState(null);
   const [adminMenu, setAdminMenu] = useState(DEFAULT_MENU_ADMIN);
+  const [navOpen, setNavOpen] = useState(false);
+  const [openSec, setOpenSec] = useState(null);
   const headerRef = useRef(null);
 
   // Mantiene --header-height sincronizada con la altura real del header fijo.
@@ -131,6 +133,10 @@ function Header() {
     if (it.perm) return (isSuperuser && isSuperuser()) || (hasPermission && hasPermission(it.perm));
     return true;
   };
+
+  // Responsive: hamburguesa (móvil) y desplegables por clic (en táctil no hay hover).
+  const toggleSec = (key) => setOpenSec(o => (o === key ? null : key));
+  const closeNav = () => { setNavOpen(false); setOpenSec(null); };
 
   const getDynamicLinks = (seccion) =>
     dynamicPages.filter(p => p.seccion === seccion && !STATIC_PAGE_SLUGS.has((p.slug || '').toLowerCase()));
@@ -265,7 +271,7 @@ function Header() {
           {user ? (
             <div className="user-menu-container" onMouseLeave={() => setShowUserMenu(false)}>
               <button className="user-action logged-in" onClick={() => setShowUserMenu(!showUserMenu)}>
-                <i className="fas fa-user-check"></i> Hola, {user.username}
+                <i className="fas fa-user-check"></i> <span className="user-name">Hola, {user.username}</span>
               </button>
               {showUserMenu && (
                 <div className="user-dropdown">
@@ -321,7 +327,16 @@ function Header() {
       <LoginModal isOpen={isLoginOpen} onClose={() => setIsLoginOpen(false)} />
 
       <nav className="main-navbar">
-        <ul className="nav-menu">
+        <button
+          type="button"
+          className="nav-toggle"
+          aria-label={navOpen ? 'Cerrar menú' : 'Abrir menú'}
+          aria-expanded={navOpen}
+          onClick={() => setNavOpen(o => !o)}
+        >
+          <i className={`fas ${navOpen ? 'fa-times' : 'fa-bars'}`}></i>
+        </button>
+        <ul className={`nav-menu ${navOpen ? 'open' : ''}`} onClick={(e) => { if (e.target.closest('a')) closeNav(); }}>
           <li>
             <NavLink to="/" className={({ isActive }) => isActive ? 'active' : ''}>
               Inicio
@@ -334,8 +349,8 @@ function Header() {
               const paginasSec = getDynamicLinks(sec.slug);
               if (itemsManuales.length === 0 && paginasSec.length === 0) return null;
               return (
-                <li key={`sec-${sec.id}`} className="nav-item-dropdown">
-                  <span className="nav-label">{sec.nombre} <i className="fas fa-chevron-down"></i></span>
+                <li key={`sec-${sec.id}`} className={`nav-item-dropdown ${openSec === `sec-${sec.id}` ? 'open' : ''}`}>
+                  <span className="nav-label" onClick={() => toggleSec(`sec-${sec.id}`)}>{sec.nombre} <i className="fas fa-chevron-down"></i></span>
                   <ul className="dropdown-menu">
                     {itemsManuales.map((item) => (
                       <li key={`it-${item.id}`}>
@@ -353,8 +368,8 @@ function Header() {
             })
           ) : (
             <>
-              <li className="nav-item-dropdown">
-                <span className="nav-label">Institucional <i className="fas fa-chevron-down"></i></span>
+              <li className={`nav-item-dropdown ${openSec === 'inst' ? 'open' : ''}`}>
+                <span className="nav-label" onClick={() => toggleSec('inst')}>Institucional <i className="fas fa-chevron-down"></i></span>
                 <ul className="dropdown-menu">
                   <li><NavLink to="/institucional/plataforma">Plataforma Estratégica</NavLink></li>
                   <li><NavLink to="/institucional/historia">Historia</NavLink></li>
@@ -365,8 +380,8 @@ function Header() {
                 </ul>
               </li>
 
-              <li className="nav-item-dropdown">
-                <span className="nav-label">Procesos <i className="fas fa-chevron-down"></i></span>
+              <li className={`nav-item-dropdown ${openSec === 'proc' ? 'open' : ''}`}>
+                <span className="nav-label" onClick={() => toggleSec('proc')}>Procesos <i className="fas fa-chevron-down"></i></span>
                 <ul className="dropdown-menu">
                   <li><NavLink to="/procesos/mapa">Mapa de Procesos</NavLink></li>
                   <li><NavLink to="/procesos/calidad">Gestión de Calidad</NavLink></li>
@@ -377,8 +392,8 @@ function Header() {
                 </ul>
               </li>
 
-              <li className="nav-item-dropdown">
-                <span className="nav-label">Asistencial <i className="fas fa-chevron-down"></i></span>
+              <li className={`nav-item-dropdown ${openSec === 'asis' ? 'open' : ''}`}>
+                <span className="nav-label" onClick={() => toggleSec('asis')}>Asistencial <i className="fas fa-chevron-down"></i></span>
                 <ul className="dropdown-menu">
                   <li><NavLink to="/gpc">Guías de Práctica Clínica</NavLink></li>
                   <li><NavLink to="/asistencial/protocolos">Protocolos</NavLink></li>
@@ -389,8 +404,8 @@ function Header() {
                 </ul>
               </li>
 
-              <li className="nav-item-dropdown">
-                <span className="nav-label">Administrativo <i className="fas fa-chevron-down"></i></span>
+              <li className={`nav-item-dropdown ${openSec === 'adm' ? 'open' : ''}`}>
+                <span className="nav-label" onClick={() => toggleSec('adm')}>Administrativo <i className="fas fa-chevron-down"></i></span>
                 <ul className="dropdown-menu">
                   <li><NavLink to="/administrativo/talento-humano">Talento Humano</NavLink></li>
                   <li><NavLink to="/administrativo/juridica">Jurídica y Contratación</NavLink></li>
@@ -402,8 +417,8 @@ function Header() {
               </li>
 
               {getDynamicLinks('general').length > 0 && (
-                <li className="nav-item-dropdown">
-                  <span className="nav-label">Más Secciones <i className="fas fa-chevron-down"></i></span>
+                <li className={`nav-item-dropdown ${openSec === 'mas' ? 'open' : ''}`}>
+                  <span className="nav-label" onClick={() => toggleSec('mas')}>Más Secciones <i className="fas fa-chevron-down"></i></span>
                   <ul className="dropdown-menu">
                     {getDynamicLinks('general').map(p => (
                       <li key={p.id}><NavLink to={`/pagina/${p.slug}`}>{p.titulo}</NavLink></li>
