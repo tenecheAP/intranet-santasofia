@@ -25,6 +25,14 @@ const resolveMediaUrl = (url) => {
     return url;
 };
 
+// Reescribe enlaces relativos /uploads/… DENTRO del HTML del contenido para que
+// apunten a la API (API_URL). Sin esto, un href="/uploads/…" cae en el origen del
+// frontend y da 404 (la API vive en otro puerto/origen).
+const resolveHtmlMedia = (html) => {
+    if (!html || !API_URL) return html || '';
+    return String(html).replace(/(["'(])\/uploads\//g, `$1${API_URL}/uploads/`);
+};
+
 const DynamicPage = ({ defaultSlug, fallbackTitle }) => {
     const params = useParams();
     const slug = defaultSlug || params.slug;
@@ -186,7 +194,7 @@ const DynamicPage = ({ defaultSlug, fallbackTitle }) => {
                 ) : (
                     <div
                         className="dynamic-rich-text"
-                        dangerouslySetInnerHTML={{ __html: page.contenido }}
+                        dangerouslySetInnerHTML={{ __html: resolveHtmlMedia(page.contenido) }}
                     />
                 )}
 

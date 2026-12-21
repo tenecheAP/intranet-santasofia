@@ -27,6 +27,10 @@ logs/
 temp/
 uploads/temp/
 
+# Contenido de uploads (DATOS DE EJECUCION): NO entra a la imagen.
+# El volumen uploads-data es la unica fuente de verdad; Luis carga el paquete.
+uploads/
+
 # Documentación interna
 docs/
 *.md

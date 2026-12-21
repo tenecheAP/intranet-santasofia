@@ -102,3 +102,10 @@ typings/
 
 # Herramientas locales del agente (no versionar)
 .hermes/
+
+# Contenido de la carpeta uploads (DATOS DE EJECUCION de la app): NO se versiona.
+# Incluye documents/, news/, pages/, sliders/ y las carpetas-tema (01..13) migradas
+# de la intranet vieja. Son datos mutables: se entregan a Luis como paquete de
+# persistencia y se cargan en el volumen. Meterlos en el repo/imagen no aporta y
+# puede "resucitar" versiones viejas al recrear el volumen.
+backend/uploads/*
