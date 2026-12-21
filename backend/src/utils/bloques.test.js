@@ -98,3 +98,42 @@ test('contieneTipoBloque detecta html anidado dentro de columnas', () => {
     ];
     assert.equal(contieneTipoBloque(bloques, 'html'), true);
 });
+
+test('bloque seccion normaliza y anida sub-bloques', () => {
+    const r = validateBloques([{
+        tipo: 'seccion',
+        datos: { titulo: '  Mi sección  ', nivel: 9, bloques: [{ tipo: 'texto', datos: { html: '<p>dentro</p>' } }] }
+    }]);
+    assert.equal(r.ok, true);
+    const s = r.bloques[0];
+    assert.equal(s.tipo, 'seccion');
+    assert.equal(s.datos.titulo, 'Mi sección');
+    assert.equal(s.datos.nivel, 3);          // clampeado a 3
+    assert.equal(s.datos.abierto, true);     // por defecto abierto
+    assert.equal(s.datos.bloques.length, 1);
+    assert.equal(s.datos.bloques[0].tipo, 'texto');
+});
+
+test('bloque seccion sanea el HTML de sus subsecciones', () => {
+    const r = validateBloques([{
+        tipo: 'seccion',
+        datos: { titulo: 'S', bloques: [{ tipo: 'texto', datos: { html: '<p>x</p><script>bad()</script>' } }] }
+    }]);
+    assert.equal(r.ok, true);
+    assert.ok(!/script/i.test(r.bloques[0].datos.bloques[0].datos.html));
+});
+
+test('bloque seccion recorta el anidamiento más allá del máximo', () => {
+    const s = (sub) => ({ tipo: 'seccion', datos: { titulo: 'S', bloques: sub } });
+    const anidado = s([s([s([{ tipo: 'texto', datos: { html: 'x' } }])])]);
+    const r = validateBloques([anidado]); // seccion dentro de seccion dentro de seccion
+    assert.equal(r.ok, true);
+    // El nivel más profundo se descarta (no revienta ni cuela)
+    const nivel3 = r.bloques[0].datos.bloques[0].datos.bloques[0];
+    assert.equal(nivel3.datos.bloques.length, 0);
+});
+
+test('contieneTipoBloque detecta html anidado dentro de seccion', () => {
+    const bloques = [{ tipo: 'seccion', datos: { titulo: 'S', bloques: [{ tipo: 'html', datos: {} }] } }];
+    assert.equal(contieneTipoBloque(bloques, 'html'), true);
+});

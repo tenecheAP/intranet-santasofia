@@ -69,3 +69,10 @@ h3.blk-encabezado { font-size: 1.2rem; }
 
 .blk-cita { border-left: 4px solid #cfd9e8; padding: 4px 0 4px 16px; color: #46586e; font-style: italic; }
 .blk-cita cite { display: block; margin-top: 6px; font-size: 0.85rem; color: #667; }
+
+/* Sección con subsecciones */
+.blk-seccion { border-left: 4px solid #00a99d; padding: 6px 0 6px 16px; margin: 6px 0; }
+.blk-seccion-titulo { color: #12395e; margin: 6px 0 10px; }
+.blk-seccion .blk-seccion { border-left-color: #cfd9e8; }
+.blk-seccion-det { margin: 4px 0; }
+.blk-seccion-det summary { cursor: pointer; font-weight: 600; color: #145495; padding: 6px 0; }

@@ -20,6 +20,7 @@ export const TIPOS_BLOQUE = [
     { tipo: 'slider', nombre: 'Slider / Carrusel', grupo: 'avanzado', icono: '▤' },
     { tipo: 'acordeon', nombre: 'Acordeón (FAQ)', grupo: 'avanzado', icono: '≡' },
     { tipo: 'columnas', nombre: 'Columnas', grupo: 'avanzado', icono: '▥' },
+    { tipo: 'seccion', nombre: 'Sección (subsecciones)', grupo: 'avanzado', icono: '§' },
     { tipo: 'video', nombre: 'Video', grupo: 'avanzado', icono: '▶' },
     { tipo: 'cita', nombre: 'Cita', grupo: 'avanzado', icono: '❝' },
     { tipo: 'html', nombre: 'HTML (avanzado)', grupo: 'avanzado', icono: '</>' }
@@ -40,6 +41,7 @@ export function bloqueVacio(tipo) {
         case 'slider': return b('slider', { autoplay: true, slides: [{ url: '', titulo: '', texto: '', enlace: '' }] });
         case 'acordeon': return b('acordeon', { items: [{ titulo: 'Pregunta', html: '<p>Respuesta…</p>' }] });
         case 'columnas': return b('columnas', { n: 2, columnas: [[], []] });
+        case 'seccion': return b('seccion', { titulo: 'Nueva sección', nivel: 2, abierto: true, bloques: [] });
         case 'video': return b('video', { url: '' });
         case 'cita': return b('cita', { html: '<p>Texto de la cita…</p>', autor: '' });
         case 'html': return b('html', { codigo: '<div>…</div>' });
@@ -109,6 +111,28 @@ export const PLANTILLAS = [
         bloques: [
             b('encabezado', { nivel: 2, texto: 'Preguntas frecuentes' }),
             b('acordeon', { items: [{ titulo: '¿Pregunta 1?', html: '<p>Respuesta…</p>' }, { titulo: '¿Pregunta 2?', html: '<p>Respuesta…</p>' }] })
+        ]
+    },
+    {
+        id: 'subsecciones',
+        nombre: 'Sección con subsecciones',
+        grupo: 'avanzada',
+        descripcion: 'Una sección con título y contenido anidado (subsecciones) debajo.',
+        bloques: [
+            b('seccion', {
+                titulo: 'Título de la sección',
+                nivel: 2,
+                abierto: true,
+                bloques: [
+                    b('texto', { html: '<p>Contenido de la sección.</p>' }),
+                    b('seccion', {
+                        titulo: 'Subsección',
+                        nivel: 3,
+                        abierto: true,
+                        bloques: [b('lista', { estilo: 'ul', items: ['Punto 1', 'Punto 2'] })]
+                    })
+                ]
+            })
         ]
     },
     {

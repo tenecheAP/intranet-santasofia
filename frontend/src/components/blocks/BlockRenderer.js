@@ -159,6 +159,19 @@ function Columnas({ d }) {
         </div>
     );
 }
+function Seccion({ d }) {
+    const nivel = Math.min(3, Math.max(2, parseInt(d.nivel, 10) || 2));
+    const Tag = `h${nivel}`;
+    const bloques = d.bloques || [];
+    return (
+        <section className="blk-seccion">
+            {d.titulo && <Tag className="blk-seccion-titulo">{d.titulo}</Tag>}
+            {d.abierto === false
+                ? <details className="blk-seccion-det"><summary>Desplegar contenido</summary><BlockRenderer bloques={bloques} /></details>
+                : <BlockRenderer bloques={bloques} />}
+        </section>
+    );
+}
 function Video({ d }) {
     if (!d.url) return null;
     const yt = d.url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]+)/i);
@@ -185,7 +198,7 @@ function Html({ d }) {
 const MAPA = {
     encabezado: Encabezado, texto: Texto, lista: Lista, enlace: Enlace, aviso: Aviso,
     imagen: Imagen, divisor: Divisor, tabla: Tabla, galeria: Galeria, slider: Slider,
-    acordeon: Acordeon, columnas: Columnas, video: Video, cita: Cita, html: Html
+    acordeon: Acordeon, columnas: Columnas, seccion: Seccion, video: Video, cita: Cita, html: Html
 };
 
 export default function BlockRenderer({ bloques }) {

@@ -14,7 +14,7 @@ const MAX_TEXTO = 20000;        // por campo de texto largo
 
 const TIPOS_VALIDOS = new Set([
     'encabezado', 'texto', 'lista', 'enlace', 'aviso', 'imagen', 'divisor',
-    'tabla', 'galeria', 'slider', 'acordeon', 'columnas', 'video', 'cita', 'html'
+    'tabla', 'galeria', 'slider', 'acordeon', 'columnas', 'seccion', 'video', 'cita', 'html'
 ]);
 
 const TIPOS_AVISO = new Set(['info', 'exito', 'alerta']);
@@ -157,6 +157,17 @@ function nColumnas(d, profundidad) {
     return { n, columnas };
 }
 
+// Sección con sub-bloques (subsecciones). El usuario anida contenido dentro.
+function nSeccion(d, profundidad) {
+    const sub = validateBloques(Array.isArray(d.bloques) ? d.bloques : [], profundidad + 1).bloques;
+    return {
+        titulo: strTrim(d.titulo),
+        nivel: entero(d.nivel, 2, 3, 2),
+        abierto: d.abierto === undefined ? true : bool(d.abierto),
+        bloques: sub
+    };
+}
+
 const NORMALIZADORES = {
     encabezado: nEncabezado, texto: nTexto, lista: nLista, enlace: nEnlace,
     aviso: nAviso, imagen: nImagen, divisor: nDivisor, tabla: nTabla,
@@ -189,9 +200,9 @@ function validateBloques(raw, profundidad = 0) {
         const datos = (b.datos && typeof b.datos === 'object') ? b.datos : {};
         let norm;
         try {
-            norm = tipo === 'columnas'
-                ? nColumnas(datos, profundidad)
-                : NORMALIZADORES[tipo](datos);
+            if (tipo === 'columnas') norm = nColumnas(datos, profundidad);
+            else if (tipo === 'seccion') norm = nSeccion(datos, profundidad);
+            else norm = NORMALIZADORES[tipo](datos);
         } catch (e) {
             errors.push(`Bloque ${i} (${tipo}): ${e.message}`);
             return;
@@ -215,6 +226,9 @@ function contieneTipoBloque(bloques, tipo) {
             for (const col of b.datos.columnas) {
                 if (contieneTipoBloque(col, tipo)) return true;
             }
+        }
+        if (b.tipo === 'seccion' && b.datos && Array.isArray(b.datos.bloques)) {
+            if (contieneTipoBloque(b.datos.bloques, tipo)) return true;
         }
     }
     return false;

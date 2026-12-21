@@ -1,5 +1,9 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import { uploadMedia } from '../../services/api/pages.service';
+import { TIPOS_BLOQUE, bloqueVacio } from './templates';
+
+const nombreTipo = (tipo) => (TIPOS_BLOQUE.find(t => t.tipo === tipo) || {}).nombre || tipo;
+const newId = () => 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 /* Mini editor de texto enriquecido (evita que el usuario escriba HTML) */
 function MiniRichText({ value, onChange, placeholder }) {
@@ -76,6 +80,7 @@ const L = ({ children }) => <label className="bf-label">{children}</label>;
 export default function BlockForm({ tipo, datos, onChange, subirImagen }) {
     const d = datos || {};
     const set = (patch) => onChange({ ...d, ...patch });
+    const [nuevoSub, setNuevoSub] = useState('texto'); // tipo de bloque a agregar como subsección
 
     switch (tipo) {
         case 'encabezado':
@@ -239,6 +244,49 @@ export default function BlockForm({ tipo, datos, onChange, subirImagen }) {
                     <p className="bf-hint">Cada columna puede contener bloques. Para simplificar, edita el contenido de cada columna en el modo avanzado o duplica un bloque dentro de la columna.</p>
                 </div>
             );
+        case 'seccion': {
+            const subs = Array.isArray(d.bloques) ? d.bloques : [];
+            const tipos = TIPOS_BLOQUE.filter(t => t.tipo !== 'seccion' && t.tipo !== 'html');
+            const setSubs = (arr) => set({ bloques: arr });
+            return (
+                <div className="bf">
+                    <L>Título de la sección</L>
+                    <input value={d.titulo || ''} onChange={e => set({ titulo: e.target.value })} placeholder="Título de la sección" />
+                    <L>Nivel del título</L>
+                    <select value={d.nivel || 2} onChange={e => set({ nivel: parseInt(e.target.value, 10) })}>
+                        <option value={2}>Título (H2)</option><option value={3}>Subtítulo (H3)</option>
+                    </select>
+                    <label className="bf-check"><input type="checkbox" checked={d.abierto !== false} onChange={e => set({ abierto: e.target.checked })} /> Mostrar el contenido abierto (si no, plegado)</label>
+
+                    <L>Subsecciones (contenido dentro de la sección)</L>
+                    {subs.length === 0 && <p className="bf-hint">Aún no hay subsecciones. Agrega contenido abajo.</p>}
+                    {subs.map((sb, i) => (
+                        <div key={sb.id || i} className="bf-subbloque">
+                            <div className="bf-subbloque-head">
+                                <span className="bf-subbloque-tipo">{nombreTipo(sb.tipo)}</span>
+                                <div className="bf-subbloque-acc">
+                                    <button type="button" className="bf-del" title="Subir" onClick={() => { if (i === 0) return; const a = [...subs]; [a[i - 1], a[i]] = [a[i], a[i - 1]]; setSubs(a); }}>↑</button>
+                                    <button type="button" className="bf-del" title="Bajar" onClick={() => { if (i === subs.length - 1) return; const a = [...subs]; [a[i + 1], a[i]] = [a[i], a[i + 1]]; setSubs(a); }}>↓</button>
+                                    <button type="button" className="bf-del" title="Quitar subsección" onClick={() => setSubs(subs.filter((_, j) => j !== i))}>✕</button>
+                                </div>
+                            </div>
+                            <BlockForm
+                                tipo={sb.tipo}
+                                datos={sb.datos}
+                                subirImagen={subirImagen}
+                                onChange={(nd) => setSubs(subs.map((x, k) => k === i ? { ...x, datos: nd } : x))}
+                            />
+                        </div>
+                    ))}
+                    <div className="bf-row">
+                        <select value={nuevoSub} onChange={e => setNuevoSub(e.target.value)}>
+                            {tipos.map(t => <option key={t.tipo} value={t.tipo}>{t.nombre}</option>)}
+                        </select>
+                        <button type="button" className="bf-btn" onClick={() => setSubs([...subs, { ...bloqueVacio(nuevoSub), id: newId() }])}>+ Agregar subsección</button>
+                    </div>
+                </div>
+            );
+        }
         case 'video':
             return (<div className="bf"><L>URL del video (YouTube o .mp4)</L><input value={d.url || ''} onChange={e => set({ url: e.target.value })} placeholder="https://youtube.com/watch?v=…" /></div>);
         case 'cita':

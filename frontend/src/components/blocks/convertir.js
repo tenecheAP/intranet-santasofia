@@ -129,6 +129,11 @@ export function bloquesAHtml(bloques) {
             }
             case 'columnas':
                 return `<div>${(d.columnas || []).map((col) => bloquesAHtml(col)).join('')}</div>`;
+            case 'seccion': {
+                const n = Math.min(3, Math.max(2, parseInt(d.nivel, 10) || 2));
+                const inner = bloquesAHtml(d.bloques || []);
+                return `<section>${d.titulo ? `<h${n}>${esc(d.titulo)}</h${n}>` : ''}${inner}</section>`;
+            }
             case 'video':
                 return d.url ? `<p><a href="${esc(d.url)}">Video</a></p>` : '';
             case 'html':
