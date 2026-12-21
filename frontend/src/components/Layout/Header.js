@@ -27,6 +27,41 @@ const STATIC_PAGE_SLUGS = new Set([
   'mapa-procesos'
 ]);
 
+// Menú del panel de administración por defecto (respaldo si la config no carga).
+// Es editable por el superusuario en /admin/menu-admin (clave 'menu_admin').
+const DEFAULT_MENU_ADMIN = {
+  secciones: [
+    {
+      titulo: 'Contenido',
+      items: [
+        { label: 'Gestionar Slider', url: '/admin/slider', perm: 'slider' },
+        { label: 'Gestionar Noticias', url: '/admin/news', perm: 'noticias' },
+        { label: 'Páginas y Artículos', url: '/admin/paginas', icon: 'fas fa-file-alt', perm: 'paginas' },
+        { label: 'Gestionar Directorio', url: '/admin/directorio', icon: 'fas fa-phone', perm: 'directorio' }
+      ]
+    },
+    {
+      titulo: 'Sistema',
+      items: [
+        { label: 'Gestionar Sistemas', url: '/admin/sistemas', perm: 'sistemas' },
+        { label: 'Gestionar Notificaciones', url: '/admin/notificaciones', perm: 'notificaciones' },
+        { label: 'Panel de Analíticas', url: '/admin/analytics', perm: 'analytics' }
+      ]
+    },
+    {
+      titulo: 'Administración',
+      superuserOnly: true,
+      items: [
+        { label: 'Usuarios y Roles', url: '/admin/usuarios', icon: 'fas fa-users-cog', superuserOnly: true },
+        { label: 'Secciones del Menú', url: '/admin/secciones', icon: 'fas fa-bars', superuserOnly: true },
+        { label: 'Editor del menú admin', url: '/admin/menu-admin', icon: 'fas fa-list', superuserOnly: true },
+        { label: 'Configuración del sitio', url: '/admin/configuracion', icon: 'fas fa-gear', superuserOnly: true },
+        { label: 'Gestor de Archivos', url: '/admin/archivos', icon: 'fas fa-folder-tree', superuserOnly: true }
+      ]
+    }
+  ]
+};
+
 function Header() {
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const { user, logout, isSuperuser, hasPermission } = useAuth();
@@ -34,6 +69,7 @@ function Header() {
   const [dynamicPages, setDynamicPages] = useState([]);
   const [menuSecciones, setMenuSecciones] = useState([]);
   const [intranetVieja, setIntranetVieja] = useState(null);
+  const [adminMenu, setAdminMenu] = useState(DEFAULT_MENU_ADMIN);
   const headerRef = useRef(null);
 
   // Mantiene --header-height sincronizada con la altura real del header fijo.
@@ -79,6 +115,22 @@ function Header() {
       .then(data => { if (data && typeof data === 'object') setIntranetVieja(data); })
       .catch(() => {});
   }, []);
+
+  // Menú del panel de administración (editable). Si falla, se usa el de respaldo.
+  useEffect(() => {
+    configService.getConfig('menu_admin')
+      .then(data => {
+        if (data && Array.isArray(data.secciones) && data.secciones.length) setAdminMenu(data);
+      })
+      .catch(() => {});
+  }, []);
+
+  // ¿El usuario actual puede ver un item/sección del menú admin?
+  const puedeVerItem = (it) => {
+    if (it.superuserOnly) return !!(isSuperuser && isSuperuser());
+    if (it.perm) return (isSuperuser && isSuperuser()) || (hasPermission && hasPermission(it.perm));
+    return true;
+  };
 
   const getDynamicLinks = (seccion) =>
     dynamicPages.filter(p => p.seccion === seccion && !STATIC_PAGE_SLUGS.has((p.slug || '').toLowerCase()));
@@ -217,54 +269,22 @@ function Header() {
               </button>
               {showUserMenu && (
                 <div className="user-dropdown">
-                  {isSuperuser && isSuperuser() && (
-                    <>
-                      <Link to="/admin/usuarios" className="dropdown-item" style={{ fontWeight: 'bold', color: '#0056b3' }}>
-                        <i className="fas fa-users-cog"></i> Gestión de Usuarios y Roles
-                      </Link>
-                      <hr />
-                    </>
-                  )}
-                  {hasPermission && hasPermission('slider') && (
-                    <Link to="/admin/slider" className="dropdown-item">Gestionar Slider</Link>
-                  )}
-                  {hasPermission && hasPermission('noticias') && (
-                    <Link to="/admin/news" className="dropdown-item">Gestionar Noticias</Link>
-                  )}
-                  {hasPermission && hasPermission('sistemas') && (
-                    <Link to="/admin/sistemas" className="dropdown-item">Gestionar Sistemas</Link>
-                  )}
-                  {hasPermission && hasPermission('notificaciones') && (
-                    <Link to="/admin/notificaciones" className="dropdown-item">Gestionar Notificaciones</Link>
-                  )}
-                  {hasPermission && hasPermission('analytics') && (
-                    <Link to="/admin/analytics" className="dropdown-item">Panel de Analíticas</Link>
-                  )}
-                  {((isSuperuser && isSuperuser()) || (hasPermission && hasPermission('paginas'))) && (
-                    <Link to="/admin/paginas" className="dropdown-item">
-                      <i className="fas fa-file-alt"></i> Gestionar Páginas y Artículos
-                    </Link>
-                  )}
-                  {isSuperuser && isSuperuser() && (
-                    <Link to="/admin/secciones" className="dropdown-item">
-                      <i className="fas fa-bars"></i> Secciones del Menú
-                    </Link>
-                  )}
-                  {isSuperuser && isSuperuser() && (
-                    <Link to="/admin/configuracion" className="dropdown-item">
-                      <i className="fas fa-gear"></i> Configuración del sitio
-                    </Link>
-                  )}
-                  {isSuperuser && isSuperuser() && (
-                    <Link to="/admin/archivos" className="dropdown-item">
-                      <i className="fas fa-folder-tree"></i> Gestor de Archivos
-                    </Link>
-                  )}
-                  {((isSuperuser && isSuperuser()) || (hasPermission && hasPermission('directorio'))) && (
-                    <Link to="/admin/directorio" className="dropdown-item">
-                      <i className="fas fa-phone"></i> Gestionar Directorio
-                    </Link>
-                  )}
+                  {adminMenu.secciones.map((sec, si) => {
+                    const items = (sec.items || []).filter(puedeVerItem);
+                    const secOk = items.length > 0 && (!sec.superuserOnly || (isSuperuser && isSuperuser()));
+                    if (!secOk) return null;
+                    return (
+                      <React.Fragment key={si}>
+                        {si > 0 && <hr />}
+                        <div className="dropdown-section-title">{sec.titulo}</div>
+                        {items.map((it, ii) => (
+                          <Link key={`${si}-${ii}`} to={it.url} className="dropdown-item">
+                            {it.icon ? <i className={it.icon}></i> : null} {it.label}
+                          </Link>
+                        ))}
+                      </React.Fragment>
+                    );
+                  })}
                   {isSuperuser && isSuperuser() && (
                     <>
                       <hr />

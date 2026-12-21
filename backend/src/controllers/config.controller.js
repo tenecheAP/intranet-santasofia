@@ -5,7 +5,40 @@ const pool = require('../db/pool');
  * Hoy administra el enlace "Intranet antigua" que aparece como icono en el Header.
  */
 
-const CLAVES_VALIDAS = new Set(['intranet_vieja', 'politica_password']);
+const CLAVES_VALIDAS = new Set(['intranet_vieja', 'politica_password', 'menu_admin']);
+
+const MENU_ADMIN_DEFAULT = {
+    secciones: [
+        {
+            titulo: 'Contenido',
+            items: [
+                { label: 'Gestionar Slider', url: '/admin/slider', icon: '', perm: 'slider' },
+                { label: 'Gestionar Noticias', url: '/admin/news', icon: '', perm: 'noticias' },
+                { label: 'Páginas y Artículos', url: '/admin/paginas', icon: 'fas fa-file-alt', perm: 'paginas' },
+                { label: 'Gestionar Directorio', url: '/admin/directorio', icon: 'fas fa-phone', perm: 'directorio' }
+            ]
+        },
+        {
+            titulo: 'Sistema',
+            items: [
+                { label: 'Gestionar Sistemas', url: '/admin/sistemas', icon: '', perm: 'sistemas' },
+                { label: 'Gestionar Notificaciones', url: '/admin/notificaciones', icon: '', perm: 'notificaciones' },
+                { label: 'Panel de Analíticas', url: '/admin/analytics', icon: '', perm: 'analytics' }
+            ]
+        },
+        {
+            titulo: 'Administración',
+            superuserOnly: true,
+            items: [
+                { label: 'Usuarios y Roles', url: '/admin/usuarios', icon: 'fas fa-users-cog', superuserOnly: true },
+                { label: 'Secciones del Menú', url: '/admin/secciones', icon: 'fas fa-bars', superuserOnly: true },
+                { label: 'Editor del menú admin', url: '/admin/menu-admin', icon: 'fas fa-list', superuserOnly: true },
+                { label: 'Configuración del sitio', url: '/admin/configuracion', icon: 'fas fa-gear', superuserOnly: true },
+                { label: 'Gestor de Archivos', url: '/admin/archivos', icon: 'fas fa-folder-tree', superuserOnly: true }
+            ]
+        }
+    ]
+};
 
 const DEFAULTS = {
     intranet_vieja: {
@@ -18,7 +51,8 @@ const DEFAULTS = {
     politica_password: {
         activo: true,
         limite_ingresos: 5
-    }
+    },
+    menu_admin: MENU_ADMIN_DEFAULT
 };
 
 // Solo permite http(s) o rutas internas ("/..."); rechaza protocol-relative "//" y otros esquemas.
@@ -56,9 +90,42 @@ function normalizarPoliticaPassword(v) {
     };
 }
 
+/**
+ * Menú del panel de administración (editable): secciones → items.
+ * item: { label, url, icon?, perm?, superuserOnly? }
+ */
+function normalizarMenuAdmin(v) {
+    const o = (v && typeof v === 'object') ? v : {};
+    const seccionesIn = Array.isArray(o.secciones) ? o.secciones : MENU_ADMIN_DEFAULT.secciones;
+    const secciones = [];
+    for (const s of seccionesIn.slice(0, 20)) {
+        if (!s || typeof s !== 'object') continue;
+        const itemsIn = Array.isArray(s.items) ? s.items : [];
+        const items = [];
+        for (const it of itemsIn.slice(0, 50)) {
+            if (!it || typeof it !== 'object') continue;
+            const url = sanitizeUrl(it.url);
+            const label = String(it.label || '').trim().slice(0, 80);
+            if (!label || !url) continue;
+            const item = { label, url, icon: String(it.icon || '').trim().slice(0, 60) };
+            const perm = String(it.perm || '').trim().slice(0, 40);
+            if (perm) item.perm = perm;
+            if (it.superuserOnly === true || it.superuserOnly === 'true') item.superuserOnly = true;
+            items.push(item);
+        }
+        const titulo = String(s.titulo || '').trim().slice(0, 60);
+        if (!items.length && !titulo) continue;
+        const sec = { titulo: titulo || 'Sección', items };
+        if (s.superuserOnly === true || s.superuserOnly === 'true') sec.superuserOnly = true;
+        secciones.push(sec);
+    }
+    return { secciones: secciones.length ? secciones : MENU_ADMIN_DEFAULT.secciones };
+}
+
 const NORMALIZADORES = {
     intranet_vieja: normalizarIntranetVieja,
-    politica_password: normalizarPoliticaPassword
+    politica_password: normalizarPoliticaPassword,
+    menu_admin: normalizarMenuAdmin
 };
 
 const getConfig = async (req, res) => {
