@@ -1,0 +1,32 @@
+/* Paneles laterales (izquierdo: accesos + navegación). Comunes a ambos rieles. */
+.rail {
+  position: sticky;
+  top: var(--header-height, 170px);
+  align-self: flex-start;
+  max-height: calc(100vh - var(--header-height, 170px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 18px 10px;
+  font-size: 0.9rem;
+  color: #2c3e50;
+}
+.rail-left { width: 240px; flex: 0 0 240px; }
+.rail-left.rail-collapsed { width: 44px; flex: 0 0 44px; padding: 14px 4px; display: flex; justify-content: center; }
+
+.rail-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.rail-head-title { font-weight: 700; color: #12395e; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.72rem; }
+.rail-toggle { border: 1px solid #cfd9e8; background: #fff; border-radius: 6px; cursor: pointer; padding: 2px 9px; color: #145495; line-height: 1.4; }
+.rail-toggle:hover { background: #eef4fb; }
+
+.rail-section { margin-bottom: 18px; }
+.rail-title { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: #8a8a8a; font-weight: 700; margin: 0 0 8px; }
+.rail-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.rail-list a, .rail-nav-secname { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 8px; color: #2c3e50; text-decoration: none; }
+.rail-list a:hover { background: #eef4fb; color: #145495; }
+.rail-list a.active { background: #e3eefb; color: #145495; font-weight: 600; }
+.rail-ico { font-size: 1rem; flex: 0 0 auto; }
+.rail-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.rail-nav-sec { margin-bottom: 10px; }
+.rail-nav-secname { font-weight: 700; color: #12395e; font-size: 0.8rem; padding-left: 6px; }
+.rail-nav-items { padding-left: 4px; }

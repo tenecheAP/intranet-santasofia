@@ -15,16 +15,38 @@
   /* Un fondo global suave */
 }
 
-.content-area {
-  flex: 1;
+/* Contenedor de [panel izquierdo | contenido | panel derecho] */
+.app-shell {
+  display: flex;
   width: 100%;
-  max-width: 1400px;
-  /* Ancho máximo para pantallas grandes */
+  max-width: 1720px;
+  margin: 0 auto;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.content-area {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 1120px;
+  /* Ancho cómodo de lectura entre los paneles */
   padding: 0;
   /* El padding lo manejan las páginas individualmente si es necesario, o global aquí */
   background-color: transparent;
   /* Remove background white box from container to let page handle it */
   border-radius: 0;
   box-shadow: none;
-  margin: 0;
+  margin: 0 auto;
+}
+
+/* Pantallas angostas: se ocultan los paneles y el contenido vuelve a ancho amplio */
+@media (max-width: 1250px) {
+  .rail-left,
+  .rail-right {
+    display: none;
+  }
+
+  .content-area {
+    max-width: 1400px;
+  }
 }

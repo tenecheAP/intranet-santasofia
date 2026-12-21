@@ -1,0 +1,18 @@
+/* Panel lateral DERECHO: índice de la página, extensiones, utilidades y avisos. */
+.rail-right { width: 300px; flex: 0 0 300px; }
+
+.rail-input { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #cfd9e8; border-radius: 8px; font-size: 0.85rem; margin-bottom: 8px; }
+.rail-input:focus { outline: none; border-color: #145495; }
+
+.rail-index a { font-size: 0.85rem; }
+.rail-index .rail-idx-h3 { padding-left: 22px; color: #5b6b7f; }
+
+.rail-ext { gap: 6px; }
+.rail-ext li { display: flex; gap: 8px; align-items: baseline; padding: 6px 9px; border: 1px solid #eef1f6; border-radius: 6px; }
+.rail-ext-num { color: #145495; }
+.rail-ext-txt { color: #5b6b7f; font-size: 0.8rem; }
+
+.rail-avisos li { display: flex; flex-direction: column; padding: 6px 9px; }
+.rail-avisos a { color: #2c3e50; text-decoration: none; font-size: 0.85rem; font-weight: 600; line-height: 1.35; }
+.rail-avisos a:hover { color: #145495; }
+.rail-fecha { font-size: 0.72rem; color: #8a8a8a; margin-top: 2px; }

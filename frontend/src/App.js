@@ -7,6 +7,8 @@ import PageTracker from './components/Common/PageTracker';
 
 import Header from './components/Layout/Header';
 import Footer from './components/Layout/Footer';
+import RailLeft from './components/Layout/RailLeft';
+import RailRight from './components/Layout/RailRight';
 import Home from './pages/Home';
 import GPC from './pages/GPC';
 import Sistemas from './pages/Sistemas';
@@ -55,6 +57,8 @@ function App() {
             <Header />
             <PageTracker />
           <div className="main-content-wrapper">
+            <div className="app-shell">
+            <RailLeft />
             <main className="content-area">
               <Routes>
                 <Route path="/" element={<Home />} />
@@ -106,6 +110,8 @@ function App() {
 
               </Routes>
             </main>
+            <RailRight />
+            </div>
           </div>
           <Footer />
         </div>

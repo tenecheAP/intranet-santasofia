@@ -1,0 +1,101 @@
+import React, { useEffect, useState } from 'react';
+import { NavLink } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import seccionesService from '../../services/api/secciones.service';
+import accesosService from '../../services/api/accesos.service';
+import './RailLeft.css';
+
+// Destinos por defecto (mismos que el Inicio) cuando el usuario no tiene favoritos.
+const DEFAULT_ACCESOS = [
+    { titulo: 'Noticias', url: '/noticias', icono: '📰' },
+    { titulo: 'Gestión Documental', url: '/documental', icono: '📁' },
+    { titulo: 'Directorio Telefónico', url: '/institucional/directorio', icono: '☎️' },
+    { titulo: 'Mesa de Ayuda', url: '/mesa-de-ayuda', icono: '🛠️' },
+    { titulo: 'Sistemas', url: '/sistemas', icono: '💻' },
+    { titulo: 'Indicadores', url: '/indicadores', icono: '📊' },
+];
+
+const esExterno = (u) => /^https?:\/\//i.test(u || '');
+
+/**
+ * Panel lateral IZQUIERDO (persistente): accesos rápidos del usuario + navegación
+ * por secciones. Colapsable (se recuerda en localStorage). En pantallas angostas
+ * se oculta por CSS.
+ */
+export default function RailLeft() {
+    const { user } = useAuth();
+    const [secciones, setSecciones] = useState([]);
+    const [accesos, setAccesos] = useState(DEFAULT_ACCESOS);
+    const [oculto, setOculto] = useState(() => {
+        try { return localStorage.getItem('rail_left_oculto') === '1'; } catch (e) { return false; }
+    });
+
+    useEffect(() => {
+        seccionesService.getMenu()
+            .then(d => { if (Array.isArray(d)) setSecciones(d); })
+            .catch(() => {});
+    }, []);
+
+    useEffect(() => {
+        if (!user) { setAccesos(DEFAULT_ACCESOS); return; }
+        accesosService.getMisAccesos()
+            .then(d => setAccesos(Array.isArray(d) && d.length ? d : DEFAULT_ACCESOS))
+            .catch(() => {});
+    }, [user]);
+
+    const toggle = () => setOculto(o => {
+        const n = !o;
+        try { localStorage.setItem('rail_left_oculto', n ? '1' : '0'); } catch (e) {}
+        return n;
+    });
+
+    if (oculto) {
+        return (
+            <aside className="rail rail-left rail-collapsed">
+                <button type="button" className="rail-toggle" onClick={toggle} title="Mostrar panel lateral" aria-label="Mostrar panel lateral">»</button>
+            </aside>
+        );
+    }
+
+    return (
+        <aside className="rail rail-left">
+            <div className="rail-head">
+                <span className="rail-head-title">Panel</span>
+                <button type="button" className="rail-toggle" onClick={toggle} title="Ocultar panel lateral" aria-label="Ocultar panel lateral">«</button>
+            </div>
+
+            <section className="rail-section">
+                <h3 className="rail-title">Accesos rápidos</h3>
+                <ul className="rail-list">
+                    {accesos.map(a => (
+                        <li key={a.url}>
+                            {esExterno(a.url)
+                                ? <a href={a.url} target="_blank" rel="noopener noreferrer"><span className="rail-ico">{a.icono || '🔗'}</span><span className="rail-txt">{a.titulo}</span></a>
+                                : <NavLink to={a.url}><span className="rail-ico">{a.icono || '🔗'}</span><span className="rail-txt">{a.titulo}</span></NavLink>}
+                        </li>
+                    ))}
+                </ul>
+            </section>
+
+            {secciones.length > 0 && (
+                <section className="rail-section">
+                    <h3 className="rail-title">Navegación</h3>
+                    {secciones.map(s => (
+                        <div key={s.id} className="rail-nav-sec">
+                            <span className="rail-nav-secname">{s.nombre}</span>
+                            <ul className="rail-list rail-nav-items">
+                                {(s.items || []).map(it => (
+                                    <li key={it.id}>
+                                        {esExterno(it.url)
+                                            ? <a href={it.url} target="_blank" rel="noopener noreferrer"><span className="rail-txt">{it.titulo}</span></a>
+                                            : <NavLink to={it.url}><span className="rail-txt">{it.titulo}</span></NavLink>}
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    ))}
+                </section>
+            )}
+        </aside>
+    );
+}
