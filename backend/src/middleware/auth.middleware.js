@@ -111,6 +111,21 @@ function verifyToken(req, res, next) {
 }
 
 /**
+ * Middleware: autenticación OPCIONAL. Si hay un token válido deja req.user; si no,
+ * continúa como anónimo (no bloquea). Para rutas públicas que cambian según la sesión.
+ */
+function optionalAuth(req, res, next) {
+    const authHeader = req.headers['authorization'];
+    const token = authHeader && authHeader.split(' ')[1];
+    if (token) {
+        try {
+            req.user = jwt ? jwt.verify(token, JWT_SECRET) : nativeVerifyJwt(token, JWT_SECRET);
+        } catch (e) { /* token inválido: se trata como anónimo */ }
+    }
+    next();
+}
+
+/**
  * Middleware: Solo permite acceso al superusuario
  */
 function requireSuperuser(req, res, next) {
@@ -149,6 +164,7 @@ function requirePermission(seccion) {
 module.exports = {
     generateToken,
     verifyToken,
+    optionalAuth,
     requireSuperuser,
     requirePermission
 };

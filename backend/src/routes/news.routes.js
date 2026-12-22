@@ -30,7 +30,7 @@ const upload = multer({
     storage: storage,
     limits: { fileSize: 20 * 1024 * 1024 }, // 20MB por archivo
     fileFilter: function (req, file, cb) {
-        const permitido = MIME_OK.test(file.mimetype) || EXT_OK.test(file.originalname);
+        const permitido = EXT_OK.test(file.originalname); // allowlist por EXTENSIÓN (define cómo se sirve)
         if (permitido) return cb(null, true);
         cb(new Error('Tipo de archivo no permitido (solo imágenes y documentos).'));
     }

@@ -4,7 +4,7 @@ const pagesController = require('../controllers/pages.controller');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
-const { verifyToken, requirePermission } = require('../middleware/auth.middleware');
+const { verifyToken, requirePermission, optionalAuth } = require('../middleware/auth.middleware');
 
 const uploadDir = 'uploads/pages/';
 if (!fs.existsSync(uploadDir)) {
@@ -29,7 +29,7 @@ const upload = multer({
     storage: storage,
     limits: { fileSize: 20 * 1024 * 1024 }, // 20MB max por archivo
     fileFilter: function (req, file, cb) {
-        const permitido = MIME_OK.test(file.mimetype) || EXT_OK.test(file.originalname);
+        const permitido = EXT_OK.test(file.originalname); // allowlist por EXTENSIÓN (define cómo se sirve)
         if (permitido) return cb(null, true);
         cb(new Error('Tipo de archivo no permitido (solo imágenes y documentos).'));
     }
@@ -42,7 +42,7 @@ const pageUploads = upload.fields([
 
 // Rutas Públicas (Lectura)
 router.get('/', pagesController.getAllPublic);
-router.get('/slug/:slug', pagesController.getBySlug);
+router.get('/slug/:slug', optionalAuth, pagesController.getBySlug);
 
 // Rutas Administrativas Protegidas
 router.get('/admin/all', verifyToken, requirePermission('paginas'), pagesController.getAllAdmin);

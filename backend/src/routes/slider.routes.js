@@ -35,7 +35,7 @@ const upload = multer({
     storage: storage,
     limits: { fileSize: 8 * 1024 * 1024 }, // 8MB máximo por imagen
     fileFilter: function (req, file, cb) {
-        const permitido = MIME_OK.test(file.mimetype) || EXT_OK.test(file.originalname);
+        const permitido = EXT_OK.test(file.originalname); // allowlist por EXTENSIÓN (define cómo se sirve)
         if (permitido) return cb(null, true);
         cb(new Error('Solo se permiten imágenes (JPG, PNG, WebP, GIF o BMP).'));
     }

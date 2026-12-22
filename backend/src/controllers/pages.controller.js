@@ -77,9 +77,13 @@ const getBySlug = async (req, res) => {
 
         const page = result.rows[0];
 
-        // Solo permitir ver borradores si está autenticado
-        if (!page.publicado && !req.headers.authorization) {
-            return res.status(403).json({ error: 'Esta página aún no ha sido publicada' });
+        // Los borradores solo se ven con una sesión VÁLIDA y permiso de 'paginas' (o superusuario).
+        if (!page.publicado) {
+            const secciones = (req.user && req.user.permisos && req.user.permisos.secciones) || [];
+            const puede = !!req.user && (req.user.rol === 'superuser' || secciones.includes('*') || secciones.includes('paginas'));
+            if (!puede) {
+                return res.status(403).json({ error: 'Esta página aún no ha sido publicada' });
+            }
         }
 
         // Incrementar visitas en segundo plano
