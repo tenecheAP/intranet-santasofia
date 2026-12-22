@@ -18,7 +18,7 @@ const ACCESOS_RAPIDOS_DEFAULT = {
         { titulo: 'Mesa de Ayuda', url: '/mesa-de-ayuda', icono: '🛠️' },
         { titulo: 'Sistemas', url: '/sistemas', icono: '💻' },
         { titulo: 'Indicadores', url: '/indicadores', icono: '📊' },
-        { titulo: 'Moodle — Gestión de Conocimiento', url: 'http://CAMBIAR-URL-MOODLE', icono: '🎓' }
+        { titulo: 'Moodle — Gestión de Conocimiento', url: 'https://moodle.santasofia.com.co/moodle/login/index.php', icono: '🎓' }
     ]
 };
 
