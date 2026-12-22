@@ -13,10 +13,21 @@ const generateSessionId = () => {
   });
 };
 
+// Estado a nivel de módulo (sobrevive al doble montaje de React.StrictMode).
+let ultimoTrack = { path: null, ts: 0 };
+
 const PageTracker = () => {
   const location = useLocation();
 
   useEffect(() => {
+    // Guard anti-duplicado: evita contar dos veces la MISMA página por el doble
+    // montaje de efectos de React.StrictMode (desarrollo) o cualquier re-disparo.
+    const ahora = Date.now();
+    if (ultimoTrack.path === location.pathname && (ahora - ultimoTrack.ts) < 1500) {
+      return;
+    }
+    ultimoTrack = { path: location.pathname, ts: ahora };
+
     // Retrieve or create session ID (persisted in localStorage)
     let sessionId = localStorage.getItem('analyticsSessionId');
     if (!sessionId) {
