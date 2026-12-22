@@ -3,7 +3,6 @@ import './Home.css';
 import { Link } from 'react-router-dom';
 import NewsCarousel from '../components/Home/NewsCarousel';
 import NewsSidebar from '../components/Home/NewsSidebar';
-import AccesosRapidos from '../components/Home/AccesosRapidos';
 import NoticiasDestacadas from '../components/Home/NoticiasDestacadas';
 import { useNotification } from '../context/NotificationContext';
 import { getActiveNotifications } from '../services/api/notifications.service';
@@ -82,8 +81,6 @@ function Home() {
           📰 Ver Todas las Noticias Institucionales
         </Link>
       </div>
-
-      <AccesosRapidos />
 
       <p className="welcome-message">
         Recuerda que la información aquí contenida es para uso interno.

@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import seccionesService from '../../services/api/secciones.service';
 import accesosService from '../../services/api/accesos.service';
+import AccesosRapidos from '../Home/AccesosRapidos';
 import './RailLeft.css';
 
 // Destinos por defecto (mismos que el Inicio) cuando el usuario no tiene favoritos.
@@ -20,12 +21,13 @@ const esExterno = (u) => /^https?:\/\//i.test(u || '');
 /**
  * Panel lateral IZQUIERDO (persistente): accesos rápidos del usuario + navegación
  * por secciones. Colapsable (se recuerda en localStorage). En pantallas angostas
- * se oculta por CSS.
+ * se oculta por CSS. La edición de favoritos se abre aquí (✏️), ya no en el Inicio.
  */
 export default function RailLeft() {
     const { user } = useAuth();
     const [secciones, setSecciones] = useState([]);
     const [accesos, setAccesos] = useState(DEFAULT_ACCESOS);
+    const [editAccesos, setEditAccesos] = useState(false);
     const [oculto, setOculto] = useState(() => {
         try { return localStorage.getItem('rail_left_oculto') === '1'; } catch (e) { return false; }
     });
@@ -36,18 +38,22 @@ export default function RailLeft() {
             .catch(() => {});
     }, []);
 
-    useEffect(() => {
+    const cargarAccesos = useCallback(() => {
         if (!user) { setAccesos(DEFAULT_ACCESOS); return; }
         accesosService.getMisAccesos()
             .then(d => setAccesos(Array.isArray(d) && d.length ? d : DEFAULT_ACCESOS))
             .catch(() => {});
     }, [user]);
 
+    useEffect(() => { cargarAccesos(); }, [cargarAccesos]);
+
     const toggle = () => setOculto(o => {
         const n = !o;
         try { localStorage.setItem('rail_left_oculto', n ? '1' : '0'); } catch (e) {}
         return n;
     });
+
+    const cerrarEditor = () => { setEditAccesos(false); cargarAccesos(); };
 
     if (oculto) {
         return (
@@ -65,7 +71,12 @@ export default function RailLeft() {
             </div>
 
             <section className="rail-section">
-                <h3 className="rail-title">Accesos rápidos</h3>
+                <div className="rail-sec-head">
+                    <h3 className="rail-title">Accesos rápidos</h3>
+                    {user && (
+                        <button type="button" className="rail-edit" onClick={() => setEditAccesos(true)} title="Personalizar accesos rápidos">✏️</button>
+                    )}
+                </div>
                 <ul className="rail-list">
                     {accesos.map(a => (
                         <li key={a.url}>
@@ -95,6 +106,15 @@ export default function RailLeft() {
                         </div>
                     ))}
                 </section>
+            )}
+
+            {editAccesos && (
+                <div className="rail-modal-overlay" onClick={cerrarEditor}>
+                    <div className="rail-modal-box" onClick={e => e.stopPropagation()}>
+                        <button type="button" className="rail-modal-close" onClick={cerrarEditor} aria-label="Cerrar">✕</button>
+                        <AccesosRapidos />
+                    </div>
+                </div>
             )}
         </aside>
     );
