@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
+import { createPortal } from 'react-dom';
 import { useAuth } from '../../context/AuthContext';
 import seccionesService from '../../services/api/secciones.service';
 import accesosService from '../../services/api/accesos.service';
@@ -118,13 +119,14 @@ export default function RailLeft() {
                 </section>
             )}
 
-            {editAccesos && (
+            {editAccesos && createPortal(
                 <div className="rail-modal-overlay" onClick={cerrarEditor}>
                     <div className="rail-modal-box" onClick={e => e.stopPropagation()}>
                         <button type="button" className="rail-modal-close" onClick={cerrarEditor} aria-label="Cerrar">✕</button>
                         <AccesosRapidos />
                     </div>
-                </div>
+                </div>,
+                document.body
             )}
         </aside>
     );

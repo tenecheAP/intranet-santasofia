@@ -53,6 +53,8 @@
   position: relative;
   width: 100%;
   max-width: 760px;
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
   background: #fff;
   border-radius: 12px;
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
