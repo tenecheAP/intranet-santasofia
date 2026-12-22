@@ -52,6 +52,8 @@ services:
       DB_USER: ${DB_USER:-user_intranet}
       DB_PASSWORD: ${DB_PASSWORD:-Sant@S0fia_Postgres_2026_K9x!}
       DB_NAME: ${DB_NAME:-intranet_db}
+      # Etiqueta de versión que aparece en la cabecera del respaldo de la BD
+      APP_VERSION: ${APP_VERSION:-dev}
     depends_on:
       # Espera a que la base de datos esté "saludable" antes de iniciar
       db:
