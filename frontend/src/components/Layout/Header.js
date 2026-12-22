@@ -24,7 +24,8 @@ const STATIC_PAGE_SLUGS = new Set([
   'talento-humano',
   'juridica',
   'financiera',
-  'mapa-procesos'
+  'mapa-procesos',
+  'mesa-de-ayuda'
 ]);
 
 // Menú del panel de administración por defecto (respaldo si la config no carga).
