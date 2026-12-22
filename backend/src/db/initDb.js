@@ -244,7 +244,7 @@ async function initDb(maxRetries = 10, delayMs = 3000) {
 
                 // 3. Asegurar superusuario inicial con contraseña segura hasheada y cambio obligatorio
                 const initialAdminPass = process.env.INITIAL_ADMIN_PASSWORD || 'SantaSofia.2026*';
-                const hashedAdminPass = hashPassword(initialAdminPass);
+                const hashedAdminPass = await hashPassword(initialAdminPass);
 
                 const adminRes = await client.query("SELECT id, password, debe_cambiar_password FROM usuarios WHERE LOWER(username) = 'admin'");
                 if (adminRes.rows.length === 0) {
@@ -258,9 +258,9 @@ async function initDb(maxRetries = 10, delayMs = 3000) {
                     // Contraseña conocida legada que pudo quedar sembrada por seeds.sql antiguos
                     const LEGACY_DEFAULT_PASS = 'SantaSofia.2026*';
 
-                    const matchesConfigured = verifyPassword(initialAdminPass, adminUser.password);
+                    const matchesConfigured = await verifyPassword(initialAdminPass, adminUser.password);
                     const matchesLegacyDefault = initialAdminPass !== LEGACY_DEFAULT_PASS
-                        && verifyPassword(LEGACY_DEFAULT_PASS, adminUser.password);
+                        && await verifyPassword(LEGACY_DEFAULT_PASS, adminUser.password);
 
                     if (matchesConfigured || matchesLegacyDefault) {
                         await client.query(`

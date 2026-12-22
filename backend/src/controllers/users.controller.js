@@ -81,7 +81,7 @@ const createUser = async (req, res) => {
             return res.status(400).json({ error: `El nombre de usuario "${cleanUsername}" ya existe` });
         }
 
-        const hashedPassword = hashPassword(password);
+        const hashedPassword = await hashPassword(password);
         const userRol = rol || 'editor';
         const userPermisos = permisos || { secciones: [], categorias_documentos: [] };
         const userActivo = activo !== undefined ? activo : true;
@@ -159,7 +159,7 @@ const resetPassword = async (req, res) => {
     }
 
     try {
-        const hashedPassword = hashPassword(newPassword);
+        const hashedPassword = await hashPassword(newPassword);
         const result = await pool.query(
             'UPDATE usuarios SET password = $1, debe_cambiar_password = true, updated_at = CURRENT_TIMESTAMP WHERE id = $2 RETURNING id, username',
             [hashedPassword, id]

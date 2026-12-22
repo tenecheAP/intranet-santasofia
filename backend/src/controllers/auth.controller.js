@@ -44,7 +44,7 @@ const login = async (req, res) => {
             return res.status(403).json({ error: 'Esta cuenta ha sido desactivada. Consulta con el Superusuario.' });
         }
 
-        const isValid = verifyPassword(password, user.password);
+        const isValid = await verifyPassword(password, user.password);
         if (!isValid) {
             return res.status(401).json({ error: 'Usuario o contraseña incorrectos' });
         }
@@ -52,7 +52,7 @@ const login = async (req, res) => {
         // Si la contraseña era texto plano antiguo, la actualizamos automáticamente a hash seguro
         if (!user.password.includes(':')) {
             try {
-                const secureHash = hashPassword(password);
+                const secureHash = await hashPassword(password);
                 await pool.query('UPDATE usuarios SET password = $1 WHERE id = $2', [secureHash, user.id]);
             } catch (upgradeErr) {
                 console.warn('No se pudo auto-actualizar contraseña a hash:', upgradeErr.message);
@@ -149,12 +149,12 @@ const changePassword = async (req, res) => {
             return res.status(404).json({ error: 'Usuario no encontrado' });
         }
 
-        const isMatch = verifyPassword(currentPassword, result.rows[0].password);
+        const isMatch = await verifyPassword(currentPassword, result.rows[0].password);
         if (!isMatch) {
             return res.status(400).json({ error: 'La contraseña actual no es correcta' });
         }
 
-        const newHash = hashPassword(newPassword);
+        const newHash = await hashPassword(newPassword);
         await pool.query(
             'UPDATE usuarios SET password = $1, debe_cambiar_password = false, password_inicial = false, ingresos = 0, updated_at = CURRENT_TIMESTAMP WHERE id = $2',
             [newHash, req.user.id]
