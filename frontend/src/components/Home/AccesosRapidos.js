@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import sistemasService from '../../services/api/sistemas.service';
 import accesosService from '../../services/api/accesos.service';
+import configService from '../../services/api/config.service';
 import './AccesosRapidos.css';
 
 // Catálogo de destinos internos que el usuario puede fijar en su Inicio.
@@ -49,19 +50,28 @@ function AccesosRapidos() {
     const [guardando, setGuardando] = useState(false);
     const [cargando, setCargando] = useState(logueado);
 
-    // Catálogo: destinos internos + aplicativos (sistemas) de la API.
+    // Catálogo: destinos internos + accesos globales del admin + aplicativos (sistemas).
     useEffect(() => {
         let activo = true;
         (async () => {
+            let base = [...CATALOGO_INTERNO];
+            try {
+                const cfg = await configService.getConfig('accesos_rapidos');
+                if (cfg && Array.isArray(cfg.items)) {
+                    const vistos = new Set(base.map((x) => x.url));
+                    const extra = cfg.items.filter((it) => it && it.url && !vistos.has(it.url));
+                    base = [...base, ...extra];
+                }
+            } catch (e) { /* sin config global: se sigue con lo interno */ }
             try {
                 const sistemas = await sistemasService.getSistemas();
-                if (!activo || !Array.isArray(sistemas)) return;
-                const apps = sistemas
-                    .filter((s) => s && s.url && s.activo !== false)
-                    .map((s) => ({ titulo: s.nombre, url: s.url, icono: '🚀' }));
-                setCatalogo([...CATALOGO_INTERNO, ...apps]);
+                if (!activo) return;
+                const apps = Array.isArray(sistemas)
+                    ? sistemas.filter((s) => s && s.url && s.activo !== false).map((s) => ({ titulo: s.nombre, url: s.url, icono: '🚀' }))
+                    : [];
+                setCatalogo([...base, ...apps]);
             } catch (e) {
-                // Si fallan los aplicativos, se conserva el catálogo interno.
+                if (activo) setCatalogo(base);
             }
         })();
         return () => { activo = false; };

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Archive, Save, ExternalLink, AlertTriangle, KeyRound } from 'lucide-react';
+import { Archive, Save, ExternalLink, AlertTriangle, KeyRound, Plus, Trash2, ArrowUp, ArrowDown, Rocket } from 'lucide-react';
 import configService from '../services/api/config.service';
 import { useAuth } from '../context/AuthContext';
 import './ConfigAdmin.css';
@@ -23,6 +23,9 @@ const ConfigAdmin = () => {
     const [formPol, setFormPol] = useState({ activo: true, limite_ingresos: 5 });
     const [savingPol, setSavingPol] = useState(false);
     const [toastPol, setToastPol] = useState(null);
+    const [formAcc, setFormAcc] = useState({ items: [] });
+    const [savingAcc, setSavingAcc] = useState(false);
+    const [toastAcc, setToastAcc] = useState(null);
 
     useEffect(() => {
         (async () => {
@@ -43,6 +46,10 @@ const ConfigAdmin = () => {
                         activo: pol.activo !== false,
                         limite_ingresos: parseInt(pol.limite_ingresos, 10) || 5
                     });
+                }
+                const acc = await configService.getConfig('accesos_rapidos');
+                if (acc && Array.isArray(acc.items)) {
+                    setFormAcc({ items: acc.items });
                 }
             } catch (e) {
                 console.error('No se pudo cargar la configuración:', e);
@@ -85,6 +92,31 @@ const ConfigAdmin = () => {
             setTimeout(() => setToastPol(null), 4000);
         } finally {
             setSavingPol(false);
+        }
+    };
+
+    const setAcc = (i, campo, val) => setFormAcc(prev => ({ items: prev.items.map((x, j) => (j === i ? { ...x, [campo]: val } : x)) }));
+    const addAcc = () => setFormAcc(prev => ({ items: [...prev.items, { titulo: 'Nuevo acceso', url: '/', icono: '🔗' }] }));
+    const delAcc = (i) => setFormAcc(prev => ({ items: prev.items.filter((_, j) => j !== i) }));
+    const moveAcc = (i, dir) => setFormAcc(prev => {
+        const items = [...prev.items]; const k = i + dir;
+        if (k < 0 || k >= items.length) return prev;
+        [items[i], items[k]] = [items[k], items[i]];
+        return { items };
+    });
+
+    const guardarAccesos = async (e) => {
+        e.preventDefault();
+        setSavingAcc(true);
+        try {
+            await configService.updateConfig('accesos_rapidos', formAcc);
+            setToastAcc({ tipo: 'ok', texto: 'Accesos rápidos guardados. Se verán en la barra izquierda.' });
+            setTimeout(() => setToastAcc(null), 3500);
+        } catch (err) {
+            setToastAcc({ tipo: 'error', texto: 'No se pudo guardar: ' + (err.message || '') });
+            setTimeout(() => setToastAcc(null), 4000);
+        } finally {
+            setSavingAcc(false);
         }
     };
 
@@ -223,6 +255,50 @@ const ConfigAdmin = () => {
                     </button>
                     {toastPol && (
                         <span className={`config-toast ${toastPol.tipo}`}>{toastPol.texto}</span>
+                    )}
+                </div>
+            </form>
+
+            <form className="config-card" onSubmit={guardarAccesos}>
+                <div className="config-card-head">
+                    <span className="config-ico"><Rocket size={22} /></span>
+                    <div>
+                        <h2>Accesos rápidos (barra izquierda)</h2>
+                        <p>Lista global que ve todo el personal en el panel izquierdo. Agrega, quita o reordena enlaces (rutas internas como /noticias o URLs externas como el Moodle). Cada usuario puede personalizar los suyos encima.</p>
+                    </div>
+                </div>
+
+                <table className="config-acc-table">
+                    <thead>
+                        <tr><th>Título</th><th>Enlace (URL)</th><th>Ícono</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        {formAcc.items.length === 0 && (
+                            <tr><td colSpan={4} className="config-acc-empty">Sin accesos. Agrega uno abajo.</td></tr>
+                        )}
+                        {formAcc.items.map((it, i) => (
+                            <tr key={i}>
+                                <td><input type="text" value={it.titulo} onChange={e => setAcc(i, 'titulo', e.target.value)} maxLength={60} /></td>
+                                <td><input type="text" value={it.url} onChange={e => setAcc(i, 'url', e.target.value)} placeholder="/noticias  ó  http://..." maxLength={500} /></td>
+                                <td><input type="text" className="config-acc-icon" value={it.icono || ''} onChange={e => setAcc(i, 'icono', e.target.value)} maxLength={4} placeholder="🎓" /></td>
+                                <td className="config-acc-actions">
+                                    <button type="button" onClick={() => moveAcc(i, -1)} disabled={i === 0} title="Subir"><ArrowUp size={14} /></button>
+                                    <button type="button" onClick={() => moveAcc(i, 1)} disabled={i === formAcc.items.length - 1} title="Bajar"><ArrowDown size={14} /></button>
+                                    <button type="button" onClick={() => delAcc(i)} title="Quitar"><Trash2 size={14} /></button>
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+
+                <button type="button" className="config-add" onClick={addAcc}><Plus size={16} /> Agregar acceso</button>
+
+                <div className="config-actions">
+                    <button type="submit" className="config-save" disabled={savingAcc}>
+                        <Save size={18} /> {savingAcc ? 'Guardando…' : 'Guardar accesos'}
+                    </button>
+                    {toastAcc && (
+                        <span className={`config-toast ${toastAcc.tipo}`}>{toastAcc.texto}</span>
                     )}
                 </div>
             </form>

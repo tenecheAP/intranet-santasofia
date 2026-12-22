@@ -162,3 +162,32 @@
 @media (max-width: 720px) {
     .config-grid { grid-template-columns: 1fr; }
 }
+
+/* Editor de accesos rápidos (lista global) */
+.config-acc-table { width: 100%; border-collapse: collapse; }
+.config-acc-table th {
+    text-align: left; font-size: 0.8rem; color: #64748b;
+    padding: 6px 8px; border-bottom: 1px solid #eef2f7;
+}
+.config-acc-table td { padding: 6px 8px; border-bottom: 1px solid #f4f7fb; }
+.config-acc-table input {
+    width: 100%; padding: 6px 8px;
+    border: 1px solid var(--color-border, #E0E0E0);
+    border-radius: 8px; font-size: 0.9rem;
+}
+.config-acc-icon { max-width: 60px; text-align: center; }
+.config-acc-actions { white-space: nowrap; text-align: right; }
+.config-acc-actions button {
+    border: 1px solid var(--color-border, #E0E0E0); background: #fff;
+    border-radius: 8px; padding: 5px 7px; margin-left: 4px;
+    cursor: pointer; color: #475569;
+}
+.config-acc-actions button:disabled { opacity: 0.4; cursor: default; }
+.config-acc-empty { color: #94a3b8; font-size: 0.9rem; padding: 12px 8px; }
+.config-add {
+    align-self: flex-start; display: inline-flex; align-items: center; gap: 6px;
+    background: #eef4fb; color: var(--color-primary, #145495);
+    border: 1px solid #d7e4f2; border-radius: 10px;
+    padding: 8px 14px; font-weight: 600; cursor: pointer;
+}
+.config-add:hover { background: #e2ecf8; }

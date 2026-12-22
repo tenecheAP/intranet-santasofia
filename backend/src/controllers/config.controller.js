@@ -5,7 +5,22 @@ const pool = require('../db/pool');
  * Hoy administra el enlace "Intranet antigua" que aparece como icono en el Header.
  */
 
-const CLAVES_VALIDAS = new Set(['intranet_vieja', 'politica_password', 'menu_admin']);
+const CLAVES_VALIDAS = new Set(['intranet_vieja', 'politica_password', 'menu_admin', 'accesos_rapidos']);
+
+// Lista GLOBAL de accesos rápidos (barra lateral izquierda). El admin la edita;
+// cada usuario puede personalizarla encima (favoritos en usuarios.accesos_rapidos).
+// IMPORTANTE: poner la URL real del Moodle (por defecto queda un marcador).
+const ACCESOS_RAPIDOS_DEFAULT = {
+    items: [
+        { titulo: 'Noticias', url: '/noticias', icono: '📰' },
+        { titulo: 'Gestión Documental', url: '/documental', icono: '📁' },
+        { titulo: 'Directorio Telefónico', url: '/institucional/directorio', icono: '☎️' },
+        { titulo: 'Mesa de Ayuda', url: '/mesa-de-ayuda', icono: '🛠️' },
+        { titulo: 'Sistemas', url: '/sistemas', icono: '💻' },
+        { titulo: 'Indicadores', url: '/indicadores', icono: '📊' },
+        { titulo: 'Moodle — Gestión de Conocimiento', url: 'http://CAMBIAR-URL-MOODLE', icono: '🎓' }
+    ]
+};
 
 const MENU_ADMIN_DEFAULT = {
     secciones: [
@@ -52,7 +67,8 @@ const DEFAULTS = {
         activo: true,
         limite_ingresos: 5
     },
-    menu_admin: MENU_ADMIN_DEFAULT
+    menu_admin: MENU_ADMIN_DEFAULT,
+    accesos_rapidos: ACCESOS_RAPIDOS_DEFAULT
 };
 
 // Solo permite http(s) o rutas internas ("/..."); rechaza protocol-relative "//" y otros esquemas.
@@ -122,10 +138,28 @@ function normalizarMenuAdmin(v) {
     return { secciones: secciones.length ? secciones : MENU_ADMIN_DEFAULT.secciones };
 }
 
+/**
+ * Accesos rápidos (barra izquierda): lista global { items: [{titulo,url,icono}] }.
+ */
+function normalizarAccesosRapidos(v) {
+    const o = (v && typeof v === 'object') ? v : {};
+    const itemsIn = Array.isArray(o.items) ? o.items : (Array.isArray(v) ? v : ACCESOS_RAPIDOS_DEFAULT.items);
+    const items = [];
+    for (const it of itemsIn.slice(0, 30)) {
+        if (!it || typeof it !== 'object') continue;
+        const titulo = String(it.titulo || '').trim().slice(0, 60);
+        const url = sanitizeUrl(it.url);
+        if (!titulo || !url) continue;
+        items.push({ titulo, url, icono: String(it.icono || '').trim().slice(0, 8) });
+    }
+    return { items };
+}
+
 const NORMALIZADORES = {
     intranet_vieja: normalizarIntranetVieja,
     politica_password: normalizarPoliticaPassword,
-    menu_admin: normalizarMenuAdmin
+    menu_admin: normalizarMenuAdmin,
+    accesos_rapidos: normalizarAccesosRapidos
 };
 
 const getConfig = async (req, res) => {

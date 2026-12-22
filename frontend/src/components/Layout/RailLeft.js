@@ -3,6 +3,7 @@ import { NavLink } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import seccionesService from '../../services/api/secciones.service';
 import accesosService from '../../services/api/accesos.service';
+import configService from '../../services/api/config.service';
 import AccesosRapidos from '../Home/AccesosRapidos';
 import './RailLeft.css';
 
@@ -27,6 +28,7 @@ export default function RailLeft() {
     const { user } = useAuth();
     const [secciones, setSecciones] = useState([]);
     const [accesos, setAccesos] = useState(DEFAULT_ACCESOS);
+    const [globalAccesos, setGlobalAccesos] = useState(null);
     const [editAccesos, setEditAccesos] = useState(false);
     const [oculto, setOculto] = useState(() => {
         try { return localStorage.getItem('rail_left_oculto') === '1'; } catch (e) { return false; }
@@ -38,12 +40,20 @@ export default function RailLeft() {
             .catch(() => {});
     }, []);
 
-    const cargarAccesos = useCallback(() => {
-        if (!user) { setAccesos(DEFAULT_ACCESOS); return; }
-        accesosService.getMisAccesos()
-            .then(d => setAccesos(Array.isArray(d) && d.length ? d : DEFAULT_ACCESOS))
+    // Lista GLOBAL de accesos rápidos (administrable por el admin en /admin/configuracion).
+    useEffect(() => {
+        configService.getConfig('accesos_rapidos')
+            .then(d => { if (d && Array.isArray(d.items) && d.items.length) setGlobalAccesos(d.items); })
             .catch(() => {});
-    }, [user]);
+    }, []);
+
+    const cargarAccesos = useCallback(() => {
+        const respaldo = (globalAccesos && globalAccesos.length) ? globalAccesos : DEFAULT_ACCESOS;
+        if (!user) { setAccesos(respaldo); return; }
+        accesosService.getMisAccesos()
+            .then(d => setAccesos(Array.isArray(d) && d.length ? d : respaldo))
+            .catch(() => setAccesos(respaldo));
+    }, [user, globalAccesos]);
 
     useEffect(() => { cargarAccesos(); }, [cargarAccesos]);
 
